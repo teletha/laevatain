@@ -21,7 +21,7 @@
 	</head>
 	<body class="J">
 		<header class="K" date="2026-12-24">
-			<h1 class="d"><a href="index.html"><code>Laevatain</code></a></h1>
+			<h1 class="S"><a href="index.html"><code>Laevatain</code></a></h1>
 			<nav class="e"><a href="api/main.html" id="API"><svg class="package">
 						<use href="main.svg#package"/>
 					</svg>
@@ -35,7 +35,7 @@
 						<use href="main.svg#github"/>
 					</svg>
 				</a></nav>
-			<div class="p"><a aria-label="Change color scheme" id="theme"><svg class="sun">
+			<div class="Y"><a aria-label="Change color scheme" id="theme"><svg class="sun">
 						<use href="main.svg#sun"/>
 					</svg><svg class="moon">
 						<use href="main.svg#moon"/>
@@ -44,7 +44,7 @@
 		</header>
 		<nav class="N"></nav>
 		<article class="L" id="Article">
-			<div class="FB">
+			<div class="BB">
 				<section class="A">
 					<h2>Laevatain API Overview</h2>
 					<p>This page provides a concise overview of the available APIs, including their purpose, key functionalities, and usage patterns. It serves as a starting point for developers to understand how to integrate and interact with the system effectively.</p>
@@ -269,6 +269,18 @@ whole page can be reset from the icon beside the section heading.</td>
 The list itself stays specialised for each host (library folders or file manager tabs).</td>
 							</tr>
 							<tr>
+								<td><code><a href="api/laevatain.composite.ARXActivityWorkspace.html">ARXActivityWorkspace</a></code></td>
+								<td>An activity bar together with its switchable content and detachable windows.</td>
+							</tr>
+							<tr>
+								<td><code><a href="api/laevatain.composite.ARXActivityBar.html">ARXActivityBar</a></code></td>
+								<td>A vertical strip of square activity buttons, like the navigation rail of a modern editor.</td>
+							</tr>
+							<tr>
+								<td><code><a href="api/laevatain.composite.ARXActivityBar.Item.html">ARXActivityBar.Item</a></code></td>
+								<td>One square activity button and the content it represents.</td>
+							</tr>
+							<tr>
 								<td><code><a href="api/laevatain.preference.ThemeSettings.html">ThemeSettings</a></code></td>
 								<td>Persisted appearance values, read by Theme.</td>
 							</tr>
@@ -311,6 +323,10 @@ missing icons are fetched from Iconify and cached alongside the application&apos
 							<tr>
 								<td><code><a href="api/laevatain.preference.GcSettings.html">GcSettings</a></code></td>
 								<td>Persisted schedule for the periodic garbage collection run while the application is open.</td>
+							</tr>
+							<tr>
+								<td><code><a href="api/laevatain.preference.ActivityWorkspaceSettings.html">ActivityWorkspaceSettings</a></code></td>
+								<td>Persisted selection and detached window placement of an ARXActivityWorkspace.</td>
 							</tr>
 							<tr>
 								<td><code><a href="api/laevatain.action.ActionRegistry.html">ActionRegistry</a></code></td>

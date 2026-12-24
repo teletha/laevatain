@@ -124,6 +124,21 @@ const root = {
 			"type": "Class"
 		},
 		{
+			"name": "ARXActivityWorkspace",
+			"packageName": "laevatain.composite",
+			"type": "Class"
+		},
+		{
+			"name": "ARXActivityBar",
+			"packageName": "laevatain.composite",
+			"type": "Class"
+		},
+		{
+			"name": "ARXActivityBar.Item",
+			"packageName": "laevatain.composite",
+			"type": "Class"
+		},
+		{
 			"name": "Labeled",
 			"packageName": "laevatain.preference",
 			"type": "Functional"
@@ -190,6 +205,11 @@ const root = {
 		},
 		{
 			"name": "GcSettings",
+			"packageName": "laevatain.preference",
+			"type": "Class"
+		},
+		{
+			"name": "ActivityWorkspaceSettings",
 			"packageName": "laevatain.preference",
 			"type": "Class"
 		},
