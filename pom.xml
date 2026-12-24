@@ -106,6 +106,12 @@
 		<system>github</system>
 		<url>https://github.com/teletha/laevatain/issues</url>
 	</issueManagement>
+	<developers>
+		<developer>
+			<name>teletha</name>
+			<url>https://github.com/teletha</url>
+		</developer>
+	</developers>
 	<build>
 		<plugins>
 			<plugin>
