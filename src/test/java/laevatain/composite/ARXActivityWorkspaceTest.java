@@ -42,8 +42,12 @@ class ARXActivityWorkspaceTest {
                 ARXActivityWorkspace workspace = new ARXActivityWorkspace().defaultActivity("b");
                 JPanel first = new JPanel();
                 JPanel second = new JPanel();
-                ARXActivityBar.Item one = workspace.add("a", icon(), "A", first);
-                ARXActivityBar.Item two = workspace.add("b", icon(), "B", second);
+                ARXActivityBar.Item one = workspace.addIcon("a", "mdi:folder", "A", first);
+                ImageIcon custom = icon();
+                ARXActivityBar.Item two = workspace.add("b", custom, "B", second);
+                assertEquals(20, one.icon().getIconWidth());
+                assertEquals(20, one.icon().getIconHeight());
+                assertSame(custom, two.icon());
                 List<String> shown = new ArrayList<>();
                 List<String> hidden = new ArrayList<>();
                 workspace.onShow(activity -> shown.add(activity.id()))

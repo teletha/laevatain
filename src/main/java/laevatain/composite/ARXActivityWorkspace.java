@@ -135,6 +135,11 @@ public final class ARXActivityWorkspace extends JPanel implements ComponentHelpe
         InspectorSupport.register(this);
     }
 
+    /** Registers an activity with the standard 20px muted icon. */
+    public ARXActivityBar.Item addIcon(String id, String iconName, String caption, JComponent panel) {
+        return add(id, ARXActivityBar.activityIcon(iconName), caption, panel);
+    }
+
     /**
      * Registers a new activity and adds its panel as a card. The returned entry can be customized
      * further; the workspace installs the detach/restore context menu itself.

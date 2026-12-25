@@ -38,6 +38,7 @@ import com.formdev.flatlaf.util.UIScale;
 
 import laevatain.api.ComponentHelper;
 import laevatain.component.ARXLabel;
+import laevatain.preference.Icons;
 import laevatain.preference.Theme;
 import laevatain.util.InspectorSupport;
 import net.miginfocom.swing.MigLayout;
@@ -57,6 +58,8 @@ import net.miginfocom.swing.MigLayout;
 public final class ARXActivityBar extends JPanel implements ComponentHelper<ARXActivityBar> {
 
     private static final int BUTTON_SIZE = 48;
+
+    private static final int ICON_SIZE = 20;
 
     private static final int TOP_GAP = 8;
 
@@ -85,6 +88,15 @@ public final class ARXActivityBar extends JPanel implements ComponentHelper<ARXA
         add(Box.createVerticalStrut(TOP_GAP), "align left");
         add(spacer, "pushy, growy, align left");
         InspectorSupport.register(this);
+    }
+
+    /** Appends an activity with the standard 20px muted icon. */
+    public Item addIcon(String id, String iconName, String caption, JComponent panel) {
+        return add(id, activityIcon(iconName), caption, panel);
+    }
+
+    static Icon activityIcon(String name) {
+        return Icons.of(name, ICON_SIZE, Theme.MUTED);
     }
 
     /**
