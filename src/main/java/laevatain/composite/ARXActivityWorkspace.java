@@ -73,7 +73,7 @@ import net.miginfocom.swing.MigLayout;
  * main content, {@link #windowSetup(Consumer)} prepares each detached frame, and
  * {@link #applicationMenu(Supplier)} and {@link #activityMenu(String, JMenu)} build and move the
  * menus of detached windows. Selection and detached bounds are stored in
- * {@link ActivityWorkspaceSettings}.
+ * {@link ActivityWorkspaceSettings}; {@link #restoreMainWindow()} also remembers the host frame.
  * </p>
  */
 public final class ARXActivityWorkspace extends JPanel implements ComponentHelper<ARXActivityWorkspace> {
@@ -121,6 +121,8 @@ public final class ARXActivityWorkspace extends JPanel implements ComponentHelpe
     private ARXActivityBar.Item activeActivity;
 
     private boolean disposed;
+
+    private boolean mainWindowManaged;
 
     public ARXActivityWorkspace() {
         setLayout(new MigLayout("insets 0, gap 0, hideMode 3"));
@@ -271,6 +273,26 @@ public final class ARXActivityWorkspace extends JPanel implements ComponentHelpe
             menuIndices.put(id, host == null ? -1 : indexOf(host, menu));
         }
         return this;
+    }
+
+    /**
+     * Opts in to main window placement. Call after installing the workspace in its frame and
+     * setting the default size, before showing the frame. The placement is saved when it closes.
+     */
+    public void restoreMainWindow() {
+        JFrame owner = frame();
+        if (owner == null || mainWindowManaged) {
+            return;
+        }
+        mainWindowManaged = true;
+        MainWindowPlacement placement = MainWindowPlacement.parse(settings.mainWindow.get());
+        if (placement != null) {
+            owner.setBounds(fitMainWindow(owner, placement.bounds(), screenShowing(placement.bounds())));
+            if (placement.maximized()) {
+                owner.setExtendedState(JFrame.MAXIMIZED_BOTH);
+            }
+        }
+        new MainWindowTracker(owner);
     }
 
     /** Restores detached windows and the remembered docked selection. */
@@ -672,5 +694,85 @@ public final class ARXActivityWorkspace extends JPanel implements ComponentHelpe
         bounds.width -= insets.left + insets.right;
         bounds.height -= insets.top + insets.bottom;
         return bounds;
+    }
+
+    private static Rectangle fitMainWindow(JFrame owner, Rectangle saved, GraphicsDevice display) {
+        Rectangle screen = usableBounds(display);
+        int width = Math.max(owner.getMinimumSize().width, Math.min(saved.width, screen.width));
+        int height = Math.max(owner.getMinimumSize().height, Math.min(saved.height, screen.height));
+        int roomX = Math.max(0, screen.width - width);
+        int roomY = Math.max(0, screen.height - height);
+        int x = display == null ? screen.x + roomX / 2 : Math.clamp(saved.x, screen.x, screen.x + roomX);
+        int y = display == null ? screen.y + roomY / 2 : Math.clamp(saved.y, screen.y, screen.y + roomY);
+        return new Rectangle(x, y, width, height);
+    }
+
+    private record MainWindowPlacement(Rectangle bounds, boolean maximized) {
+
+        private static MainWindowPlacement parse(String saved) {
+            String[] fields = saved.split("\t", -1);
+            if (fields.length != 5) {
+                return null;
+            }
+            try {
+                Rectangle bounds = new Rectangle(Integer.parseInt(fields[0]), Integer.parseInt(fields[1]),
+                        Integer.parseInt(fields[2]), Integer.parseInt(fields[3]));
+                return bounds.isEmpty() ? null : new MainWindowPlacement(bounds, Boolean.parseBoolean(fields[4]));
+            } catch (NumberFormatException invalid) {
+                return null;
+            }
+        }
+
+        private String encode() {
+            return bounds.x + "\t" + bounds.y + "\t" + bounds.width + "\t" + bounds.height + "\t" + maximized;
+        }
+    }
+
+    private final class MainWindowTracker extends ComponentAdapter {
+
+        private final JFrame owner;
+
+        private Rectangle normalBounds;
+
+        private boolean opened;
+
+        private MainWindowTracker(JFrame owner) {
+            this.owner = owner;
+            normalBounds = owner.getBounds();
+            owner.addComponentListener(this);
+            owner.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowOpened(WindowEvent event) {
+                    opened = true;
+                    rememberNormalBounds();
+                }
+
+                @Override
+                public void windowClosed(WindowEvent event) {
+                    if (opened) {
+                        rememberNormalBounds();
+                        boolean maximized = (owner.getExtendedState() & JFrame.MAXIMIZED_BOTH) == JFrame.MAXIMIZED_BOTH;
+                        settings.mainWindow.set(new MainWindowPlacement(normalBounds, maximized).encode());
+                        settings.store();
+                    }
+                }
+            });
+        }
+
+        @Override
+        public void componentMoved(ComponentEvent event) {
+            rememberNormalBounds();
+        }
+
+        @Override
+        public void componentResized(ComponentEvent event) {
+            rememberNormalBounds();
+        }
+
+        private void rememberNormalBounds() {
+            if (owner.getExtendedState() == JFrame.NORMAL && !owner.getBounds().isEmpty()) {
+                normalBounds = owner.getBounds();
+            }
+        }
     }
 }

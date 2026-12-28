@@ -12,6 +12,8 @@ package laevatain.composite;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.awt.GraphicsEnvironment;
+import java.awt.Rectangle;
+import java.awt.Toolkit;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +31,50 @@ import org.junit.jupiter.api.Test;
 import laevatain.preference.ActivityWorkspaceSettings;
 
 class ARXActivityWorkspaceTest {
+
+    @Test
+    void mainWindowRestoresItsLastNormalBoundsAndMaximizedState() throws Exception {
+        Assumptions.assumeFalse(GraphicsEnvironment.isHeadless());
+        var settings = ActivityWorkspaceSettings.get();
+        String previous = settings.mainWindow.get();
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        var expected = new Rectangle(screen.x + 100, screen.y + 100, 480, 320);
+        boolean maximize = Toolkit.getDefaultToolkit().isFrameStateSupported(JFrame.MAXIMIZED_BOTH);
+        JFrame[] original = new JFrame[1];
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                settings.mainWindow.set("");
+                original[0] = new JFrame();
+                var workspace = new ARXActivityWorkspace();
+                original[0].setContentPane(workspace);
+                original[0].setBounds(expected.x - 30, expected.y - 30, 400, 280);
+                workspace.restoreMainWindow();
+                original[0].setVisible(true);
+                original[0].setBounds(expected);
+            });
+            SwingUtilities.invokeAndWait(() -> {
+                if (maximize) original[0].setExtendedState(JFrame.MAXIMIZED_BOTH);
+            });
+            SwingUtilities.invokeAndWait(() -> original[0].dispose());
+            SwingUtilities.invokeAndWait(() -> {
+                var reopened = new JFrame();
+                try {
+                    var workspace = new ARXActivityWorkspace();
+                    reopened.setContentPane(workspace);
+                    workspace.restoreMainWindow();
+                    assertEquals(expected, reopened.getBounds());
+                    assertEquals(maximize ? JFrame.MAXIMIZED_BOTH : JFrame.NORMAL, reopened.getExtendedState());
+                } finally {
+                    reopened.dispose();
+                }
+            });
+        } finally {
+            SwingUtilities.invokeAndWait(() -> {
+                if (original[0] != null) original[0].dispose();
+                settings.mainWindow.set(previous);
+            });
+        }
+    }
 
     @Test
     void selectingSwitchesCardsNotifiesHooksAndRemembersTheChoice() throws Exception {

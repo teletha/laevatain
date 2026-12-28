@@ -10,7 +10,9 @@
 package laevatain.component;
 
 import java.awt.Color;
+import java.awt.EventQueue;
 import java.awt.event.ActionEvent;
+import java.awt.event.FocusEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
@@ -237,6 +239,12 @@ final class ARXMultiComboPopup implements ComboPopup {
 
     @Override
     public void hide() {
+        // Swing's combo editor normally closes the popup on blur. This popup's list takes focus
+        // itself, so moving from the editor into that list is still a move within the control.
+        if (EventQueue.getCurrentEvent() instanceof FocusEvent event && event.getID() == FocusEvent.FOCUS_LOST
+                && SwingUtilities.isDescendingFrom(event.getOppositeComponent(), list)) {
+            return;
+        }
         popup.close();
     }
 

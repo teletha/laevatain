@@ -9,7 +9,7 @@
  */
 package laevatain.preference;
 
-/** Persisted selection and detached window placement of an {@code ARXActivityWorkspace}. */
+/** Persisted selection and window placement of an {@code ARXActivityWorkspace}. */
 public class ActivityWorkspaceSettings extends Preferences {
 
     /** Identifier of the activity shown in the main window, or empty for the default activity. */
@@ -17,6 +17,9 @@ public class ActivityWorkspaceSettings extends Preferences {
 
     /** One line per detached activity: id, x, y, width and height, separated by tabs. */
     public final Preference<String> detachedWindows = initialize("");
+
+    /** Main window's normal bounds and maximized flag, separated by tabs. */
+    public final Preference<String> mainWindow = initialize("");
 
     ActivityWorkspaceSettings() {
     }
