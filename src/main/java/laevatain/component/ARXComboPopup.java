@@ -9,6 +9,8 @@
  */
 package laevatain.component;
 
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
@@ -18,22 +20,31 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.awt.event.MouseMotionListener;
 import java.beans.PropertyChangeListener;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 import javax.swing.AbstractAction;
 import javax.swing.ActionMap;
 import javax.swing.BorderFactory;
+import javax.swing.DefaultListModel;
 import javax.swing.DefaultListSelectionModel;
 import javax.swing.InputMap;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JList;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.plaf.basic.ComboPopup;
 
 import laevatain.preference.Theme;
+import laevatain.util.Language;
 
 /**
  * The drop-down half of an {@link ARXComboBox}: a list hosted by an {@link ARXPopup} anchored below
@@ -57,6 +68,12 @@ final class ARXComboPopup implements ComboPopup {
     private final ARXPopup popup;
 
     private final PropertyChangeListener watcher;
+
+    private final ARXSearchField search;
+
+    private final List<Integer> matches = new ArrayList<>();
+
+    private final JPanel results;
 
     /** Paints the selected and hovered rows edge to edge, using the row renderer for the content. */
     private final ARXComboItemRenderer renderer = new ARXComboItemRenderer();
@@ -93,8 +110,10 @@ final class ARXComboPopup implements ComboPopup {
         list.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseReleased(MouseEvent event) {
-                if (!event.isPopupTrigger()) {
-                    select(list.locationToIndex(event.getPoint()));
+                int index = list.locationToIndex(event.getPoint());
+                if (SwingUtilities.isLeftMouseButton(event) && index >= 0
+                        && list.getCellBounds(index, index).contains(event.getPoint())) {
+                    select(index);
                 }
             }
 
@@ -110,8 +129,77 @@ final class ARXComboPopup implements ComboPopup {
             }
         });
 
-        InputMap inputs = list.getInputMap(JComponent.WHEN_FOCUSED);
-        ActionMap actions = list.getActionMap();
+        installNavigation(list);
+        JComponent content = scroller;
+        if (combo.getClientProperty(ARXComboBox.SEARCH_PLACEHOLDER) instanceof String placeholder) {
+            search = new ARXSearchField(Language.translate(placeholder), null);
+            search.getDocument().addDocumentListener(new DocumentListener() {
+                @Override
+                public void insertUpdate(DocumentEvent event) {
+                    filter();
+                }
+
+                @Override
+                public void removeUpdate(DocumentEvent event) {
+                    filter();
+                }
+
+                @Override
+                public void changedUpdate(DocumentEvent event) {
+                    filter();
+                }
+            });
+            installNavigation(search);
+            results = new JPanel(new CardLayout());
+            results.setOpaque(false);
+            results.add(scroller, "items");
+            ARXLabel empty = new ARXLabel(Language.translate("No matching items"));
+            empty.setHorizontalAlignment(JLabel.CENTER);
+            empty.setForeground(Theme.MUTED);
+            results.add(empty, "empty");
+            JPanel panel = new JPanel(new BorderLayout());
+            panel.setOpaque(false);
+            JPanel searchRow = new JPanel(new BorderLayout());
+            searchRow.setOpaque(false);
+            searchRow.setBorder(BorderFactory.createEmptyBorder(6, 8, 2, 8));
+            searchRow.add(search);
+            panel.add(searchRow, BorderLayout.NORTH);
+            panel.add(results, BorderLayout.CENTER);
+            content = panel;
+        } else {
+            search = null;
+            results = null;
+        }
+
+        watcher = event -> {
+            switch (event.getPropertyName()) {
+            case "renderer" -> syncLook();
+            case "font" -> list.setFont(combo.getFont());
+            case "model" -> {
+                if (search == null) {
+                    list.setModel(combo.getModel());
+                } else {
+                    filter();
+                }
+            }
+            default -> {
+            }
+            }
+        };
+        combo.addPropertyChangeListener(watcher);
+
+        JComponent popupContent = content;
+        this.popup = new ARXPopup(combo, () -> popupContent)
+                .anchor(combo, ARXPopup.Side.BOTTOM)
+                .gap(2)
+                .duration(160, 110)
+                .border(8, ARXPopup.Shadow.NONE)
+                .animation(ARXPopup.Animation.DIRECTIONAL);
+    }
+
+    private void installNavigation(JComponent target) {
+        InputMap inputs = target.getInputMap(JComponent.WHEN_FOCUSED);
+        ActionMap actions = target.getActionMap();
         inputs.put(KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0), PREVIOUS);
         inputs.put(KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0), NEXT);
         inputs.put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), COMMIT);
@@ -134,23 +222,28 @@ final class ARXComboPopup implements ComboPopup {
             }
         });
 
-        watcher = event -> {
-            switch (event.getPropertyName()) {
-            case "renderer" -> syncLook();
-            case "font" -> list.setFont(combo.getFont());
-            case "model" -> list.setModel(combo.getModel());
-            default -> {
-            }
-            }
-        };
-        combo.addPropertyChangeListener(watcher);
+    }
 
-        this.popup = new ARXPopup(combo, () -> scroller)
-                .anchor(combo, ARXPopup.Side.BOTTOM)
-                .gap(2)
-                .duration(160, 110)
-                .border(8, ARXPopup.Shadow.NONE)
-                .animation(ARXPopup.Animation.DIRECTIONAL);
+    private void filter() {
+        String query = search.getText().strip().toLowerCase(Locale.ROOT);
+        var source = combo.getModel();
+        var filtered = new DefaultListModel<>();
+        matches.clear();
+        for (int index = 0; index < source.getSize(); index++) {
+            Object item = source.getElementAt(index);
+            if (String.valueOf(item).toLowerCase(Locale.ROOT).contains(query)) {
+                matches.add(index);
+                filtered.addElement(item);
+            }
+        }
+        list.setModel(filtered);
+        setHover(-1);
+        int selected = matches.indexOf(combo.getSelectedIndex());
+        if (!matches.isEmpty()) {
+            list.setSelectedIndex(Math.max(0, selected));
+            list.ensureIndexIsVisible(list.getSelectedIndex());
+        }
+        ((CardLayout) results.getLayout()).show(results, matches.isEmpty() ? "empty" : "items");
     }
 
     private void setHover(int index) {
@@ -186,7 +279,9 @@ final class ARXComboPopup implements ComboPopup {
     private void select(int index) {
         if (index >= 0 && index < list.getModel().getSize()) {
             list.setSelectedIndex(index);
-            combo.setSelectedIndex(index);
+            combo.setSelectedIndex(search == null ? index : matches.get(index));
+        } else if (search != null) {
+            return;
         }
         hide();
     }
@@ -196,7 +291,12 @@ final class ARXComboPopup implements ComboPopup {
         if (!combo.isEnabled() || !combo.isShowing()) {
             return;
         }
-        list.setModel(combo.getModel());
+        if (search == null) {
+            list.setModel(combo.getModel());
+        } else {
+            search.setText("");
+            filter();
+        }
         syncLook();
         list.setFont(combo.getFont());
         // Follow the button rhythm so rows keep their height when the font or theme changes.
@@ -204,16 +304,16 @@ final class ARXComboPopup implements ComboPopup {
         if (list.getFixedCellHeight() != rowHeight) {
             list.setFixedCellHeight(rowHeight);
         }
-        int selected = combo.getSelectedIndex();
+        int selected = search == null ? combo.getSelectedIndex() : list.getSelectedIndex();
         if (selected >= 0 && selected < list.getModel().getSize()) {
             list.setSelectedIndex(selected);
             list.ensureIndexIsVisible(selected);
         }
         int width = Math.max(combo.getWidth(), 80);
         int height = Math.max(46, Math.min(list.getPreferredSize().height, MAX_HEIGHT));
-        popup.size(width, height);
+        popup.size(width, height + (search == null ? 0 : search.getParent().getPreferredSize().height));
         popup.show();
-        SwingUtilities.invokeLater(list::requestFocusInWindow);
+        SwingUtilities.invokeLater((search == null ? list : search)::requestFocusInWindow);
     }
 
     @Override

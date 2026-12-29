@@ -114,6 +114,8 @@ public final class ARXActivityWorkspace extends JPanel implements ComponentHelpe
 
     private Supplier<List<Image>> defaultWindowIcons;
 
+    private Supplier<List<Image>> mainWindowIcons;
+
     private String defaultTitle = "";
 
     private String defaultActivity;
@@ -261,6 +263,13 @@ public final class ARXActivityWorkspace extends JPanel implements ComponentHelpe
         return this;
     }
 
+    /** Supplies a fixed main window icon set independent of the selected activity. */
+    public ARXActivityWorkspace mainWindowIcons(Supplier<List<Image>> provider) {
+        mainWindowIcons = provider;
+        updateWindowIcons();
+        return this;
+    }
+
     /**
      * Associates a menu of the host's menu bar with an activity. While the activity is detached the
      * menu moves into its window and returns to its former position in the main menu bar on
@@ -344,6 +353,18 @@ public final class ARXActivityWorkspace extends JPanel implements ComponentHelpe
         }
     }
 
+    /** Re-applies the host window icons, for example after a settings change. */
+    public void updateWindowIcons() {
+        JFrame owner = frame();
+        if (owner != null) {
+            List<Image> icons = mainWindowIcons != null ? mainWindowIcons.get()
+                    : activeActivity == null || activeActivity.icon() == null ? defaultIcons() : windowImages(activeActivity.icon());
+            if (icons != null) {
+                owner.setIconImages(icons);
+            }
+        }
+    }
+
     /**
      * The window icons for the named activity, or the host's default icons when it is unknown.
      */
@@ -391,13 +412,7 @@ public final class ARXActivityWorkspace extends JPanel implements ComponentHelpe
             onHide.accept(activeActivity);
         }
         activeActivity = activity;
-        JFrame owner = frame();
-        if (owner != null) {
-            List<Image> icons = activity == null || activity.icon() == null ? defaultIcons() : windowImages(activity.icon());
-            if (icons != null) {
-                owner.setIconImages(icons);
-            }
-        }
+        updateWindowIcons();
         String id = activity == null ? EMPTY_ACTIVITY : activity.id();
         cardLayout.show(cards, id);
         bar.selected(activity == null ? null : id);

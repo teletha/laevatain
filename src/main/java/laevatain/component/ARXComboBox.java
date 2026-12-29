@@ -40,6 +40,8 @@ import laevatain.util.Language;
  */
 public final class ARXComboBox<E> extends JComboBox<E> implements ComponentHelper<ARXComboBox<E>> {
 
+    static final String SEARCH_PLACEHOLDER = "ARX.comboSearchPlaceholder";
+
     private final List<Disposable> subscriptions = new ArrayList<>();
 
     private boolean translating;
@@ -65,6 +67,13 @@ public final class ARXComboBox<E> extends JComboBox<E> implements ComponentHelpe
     /** Replaces the native drop-down with the animated {@link ARXPopup} based one. */
     private void useARXPopup() {
         setUI(new ARXComboBoxUI());
+    }
+
+    /** Adds a search field which filters the drop-down without changing the selected item. */
+    public ARXComboBox<E> searchable(String placeholder) {
+        putClientProperty(SEARCH_PLACEHOLDER, placeholder);
+        useARXPopup();
+        return this;
     }
 
     /** A look-and-feel change reinstalls the native UI, so put ours back. */

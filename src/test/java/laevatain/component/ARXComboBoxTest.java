@@ -11,14 +11,21 @@ package laevatain.component;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.GraphicsEnvironment;
 import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.swing.JFrame;
+import javax.swing.KeyStroke;
 import javax.swing.LookAndFeel;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 import com.formdev.flatlaf.FlatLightLaf;
@@ -139,6 +146,59 @@ class ARXComboBoxTest {
                 combo.removeAllItems();
             }
         });
+    }
+
+    @Test
+    void searchablePopupFiltersWithoutCommittingAndEnterSelectsTheMatchingItem() throws Exception {
+        Assumptions.assumeFalse(GraphicsEnvironment.isHeadless());
+        onEdt(() -> {
+            JFrame frame = new JFrame();
+            try {
+                var combo = new ARXComboBox<>(new String[] {"Noto Sans JP", "Cascadia Mono", "Noto Serif"}).searchable("Search fonts");
+                frame.add(combo, java.awt.BorderLayout.NORTH);
+                frame.setSize(360, 380);
+                frame.setVisible(true);
+                combo.setPopupVisible(true);
+                ARXSearchField field = searchField(frame.getRootPane());
+                assertNotNull(field);
+                List<String> choices = new ArrayList<>();
+                combo.onSelected(choices::add);
+
+                field.setText("mOnO");
+                assertEquals("Noto Sans JP", combo.getSelectedItem());
+                assertTrue(choices.isEmpty());
+                field.setText("not a match");
+                enter(field);
+                assertTrue(combo.isPopupVisible());
+                assertTrue(choices.isEmpty());
+                field.setText("mOnO");
+                enter(field);
+                assertEquals("Cascadia Mono", combo.getSelectedItem());
+                assertEquals(List.of("Cascadia Mono"), choices);
+            } finally {
+                frame.dispose();
+            }
+        });
+    }
+
+    private static ARXSearchField searchField(Component component) {
+        if (component instanceof ARXSearchField field) {
+            return field;
+        }
+        if (component instanceof Container container) {
+            for (Component child : container.getComponents()) {
+                ARXSearchField field = searchField(child);
+                if (field != null) {
+                    return field;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void enter(ARXSearchField field) {
+        Object binding = field.getInputMap().get(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0));
+        field.getActionMap().get(binding).actionPerformed(new ActionEvent(field, ActionEvent.ACTION_PERFORMED, ""));
     }
 
     private static List<String> items(ARXComboBox<?> combo) {

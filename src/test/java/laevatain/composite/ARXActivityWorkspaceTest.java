@@ -184,8 +184,12 @@ class ARXActivityWorkspaceTest {
                 owner.setJMenuBar(bar);
                 owner.setSize(800, 600);
 
+                var mainIcon = icon().getImage();
+                var newMainIcon = icon().getImage();
+                var mainIcons = new ArrayList<>(List.of(mainIcon));
                 ARXActivityWorkspace workspace = new ARXActivityWorkspace().defaultTitle("Owner")
                         .defaultActivity("viewer").applicationMenu(() -> new JMenu("Detached App"))
+                        .mainWindowIcons(() -> List.copyOf(mainIcons))
                         .activityMenu("viewer", library);
                 List<JFrame> created = new ArrayList<>();
                 workspace.windowSetup(created::add);
@@ -210,9 +214,16 @@ class ARXActivityWorkspaceTest {
                 assertTrue(files.isVisible());
                 assertTrue(viewer.isVisible());
                 assertEquals("Files", owner.getTitle());
+                assertEquals(List.of(mainIcon), owner.getIconImages());
+                assertNotEquals(owner.getIconImages(), detached.getIconImages());
+
+                mainIcons.set(0, newMainIcon);
+                workspace.updateWindowIcons();
+                assertEquals(List.of(newMainIcon), owner.getIconImages());
 
                 workspace.reattach("viewer");
                 assertFalse(workspace.isDetached("viewer"));
+                assertEquals(List.of(newMainIcon), owner.getIconImages());
                 assertFalse(detached.isDisplayable());
                 assertEquals(3, bar.getMenuCount());
                 assertSame(library, bar.getMenu(1));
