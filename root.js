@@ -2,156 +2,61 @@ const root = {
 	"docs": [],
 	"modules": [],
 	"packages": [
-		"laevatain.util",
-		"laevatain",
-		"laevatain.composite",
 		"laevatain.preference",
+		"laevatain.component",
+		"laevatain.api",
+		"laevatain.composite",
 		"laevatain.action",
 		"laevatain.action.ui",
-		"laevatain.api",
-		"laevatain.component",
-		"laevatain.task"
+		"laevatain",
+		"laevatain.task",
+		"laevatain.util"
 	],
 	"types": [
 		{
-			"name": "Ime",
-			"packageName": "laevatain.util",
+			"name": "Theme",
+			"packageName": "laevatain.preference",
 			"type": "Class"
 		},
 		{
-			"name": "AutoFont",
-			"packageName": "laevatain.util",
+			"name": "Theme.Key",
+			"packageName": "laevatain.preference",
 			"type": "Class"
 		},
 		{
-			"name": "ThemedColor",
-			"packageName": "laevatain.util",
-			"type": "Class"
-		},
-		{
-			"name": "InspectorSupport",
-			"packageName": "laevatain.util",
-			"type": "Class"
-		},
-		{
-			"name": "Language",
-			"packageName": "laevatain.util",
-			"type": "Class"
-		},
-		{
-			"name": "Language.Supported",
-			"packageName": "laevatain.util",
+			"name": "Theme.Preview",
+			"packageName": "laevatain.preference",
 			"type": "Record"
 		},
 		{
-			"name": "CheckThreadViolationRepaintManager",
-			"packageName": "laevatain.util",
-			"type": "Class"
-		},
-		{
-			"name": "SingleInstance",
-			"packageName": "laevatain.util",
-			"type": "Class"
-		},
-		{
-			"name": "PeriodicGc",
-			"packageName": "laevatain.util",
-			"type": "Class"
-		},
-		{
-			"name": "Colors",
-			"packageName": "laevatain.util",
-			"type": "Class"
-		},
-		{
-			"name": "OpaquePainting",
-			"packageName": "laevatain.util",
-			"type": "Class"
-		},
-		{
-			"name": "ARXTextBinding",
-			"packageName": "laevatain",
-			"type": "Class"
-		},
-		{
-			"name": "ARXNavList",
-			"packageName": "laevatain.composite",
-			"type": "Class"
-		},
-		{
-			"name": "ARXNavList.Row",
-			"packageName": "laevatain.composite",
-			"type": "Class"
-		},
-		{
-			"name": "ARXSectionHeader",
-			"packageName": "laevatain.composite",
-			"type": "Class"
-		},
-		{
-			"name": "ARXSettingsPane",
-			"packageName": "laevatain.composite",
-			"type": "Class"
-		},
-		{
-			"name": "ARXSettingsPane.Section",
-			"packageName": "laevatain.composite",
-			"type": "Class"
-		},
-		{
-			"name": "ARXSettingsPane.Block",
-			"packageName": "laevatain.composite",
-			"type": "Class"
-		},
-		{
-			"name": "ARXSettingsPane.Card",
-			"packageName": "laevatain.composite",
-			"type": "Class"
-		},
-		{
-			"name": "ARXSettingsPane.Row",
-			"packageName": "laevatain.composite",
-			"type": "Class"
-		},
-		{
-			"name": "ARXSettingsPane.Text",
-			"packageName": "laevatain.composite",
+			"name": "Theme.ThemeInfo",
+			"packageName": "laevatain.preference",
 			"type": "Record"
 		},
 		{
-			"name": "PreferenceControls",
-			"packageName": "laevatain.composite",
+			"name": "Icons",
+			"packageName": "laevatain.preference",
 			"type": "Class"
 		},
 		{
-			"name": "ARXSectionListPanel",
-			"packageName": "laevatain.composite",
+			"name": "GcSettings",
+			"packageName": "laevatain.preference",
 			"type": "Class"
 		},
 		{
-			"name": "ARXActivityWorkspace",
-			"packageName": "laevatain.composite",
+			"name": "ThemeSettings",
+			"packageName": "laevatain.preference",
 			"type": "Class"
 		},
 		{
-			"name": "ARXActivityBar",
-			"packageName": "laevatain.composite",
-			"type": "Class"
-		},
-		{
-			"name": "ARXActivityBar.Item",
-			"packageName": "laevatain.composite",
+			"name": "ActivityWorkspaceSettings",
+			"packageName": "laevatain.preference",
 			"type": "Class"
 		},
 		{
 			"name": "Labeled",
 			"packageName": "laevatain.preference",
 			"type": "Functional"
-		},
-		{
-			"name": "ThemeSettings",
-			"packageName": "laevatain.preference",
-			"type": "Class"
 		},
 		{
 			"name": "Preferences",
@@ -184,241 +89,6 @@ const root = {
 			"type": "Class"
 		},
 		{
-			"name": "Theme",
-			"packageName": "laevatain.preference",
-			"type": "Class"
-		},
-		{
-			"name": "Theme.Key",
-			"packageName": "laevatain.preference",
-			"type": "Class"
-		},
-		{
-			"name": "Theme.Preview",
-			"packageName": "laevatain.preference",
-			"type": "Record"
-		},
-		{
-			"name": "Theme.ThemeInfo",
-			"packageName": "laevatain.preference",
-			"type": "Record"
-		},
-		{
-			"name": "Icons",
-			"packageName": "laevatain.preference",
-			"type": "Class"
-		},
-		{
-			"name": "GcSettings",
-			"packageName": "laevatain.preference",
-			"type": "Class"
-		},
-		{
-			"name": "ActivityWorkspaceSettings",
-			"packageName": "laevatain.preference",
-			"type": "Class"
-		},
-		{
-			"name": "ActionScope",
-			"packageName": "laevatain.action",
-			"type": "Functional"
-		},
-		{
-			"name": "ActionRegistry",
-			"packageName": "laevatain.action",
-			"type": "Class"
-		},
-		{
-			"name": "ActionBindings",
-			"packageName": "laevatain.action",
-			"type": "Class"
-		},
-		{
-			"name": "ActionDefinition",
-			"packageName": "laevatain.action",
-			"type": "Interface"
-		},
-		{
-			"name": "ShortcutPanel",
-			"packageName": "laevatain.action.ui",
-			"type": "Class"
-		},
-		{
-			"name": "ActionPresentation",
-			"packageName": "laevatain.action",
-			"type": "Class"
-		},
-		{
-			"name": "ShortcutSettings",
-			"packageName": "laevatain.action",
-			"type": "Class"
-		},
-		{
-			"name": "ShortcutSettings.Conflict",
-			"packageName": "laevatain.action",
-			"type": "Record"
-		},
-		{
-			"name": "DisableHelper",
-			"packageName": "laevatain.api",
-			"type": "Interface"
-		},
-		{
-			"name": "TextHelper",
-			"packageName": "laevatain.api",
-			"type": "Interface"
-		},
-		{
-			"name": "KeyBindingHelper",
-			"packageName": "laevatain.api",
-			"type": "Interface"
-		},
-		{
-			"name": "SizeHelper",
-			"packageName": "laevatain.api",
-			"type": "Interface"
-		},
-		{
-			"name": "StyleHelper",
-			"packageName": "laevatain.api",
-			"type": "Interface"
-		},
-		{
-			"name": "LiveTextHelper",
-			"packageName": "laevatain.api",
-			"type": "Functional"
-		},
-		{
-			"name": "ContainerHelper",
-			"packageName": "laevatain.api",
-			"type": "Interface"
-		},
-		{
-			"name": "LayoutHelper",
-			"packageName": "laevatain.api",
-			"type": "Interface"
-		},
-		{
-			"name": "ComponentHelper",
-			"packageName": "laevatain.api",
-			"type": "Interface"
-		},
-		{
-			"name": "InteractionHelper",
-			"packageName": "laevatain.api",
-			"type": "Interface"
-		},
-		{
-			"name": "LabelHelper",
-			"packageName": "laevatain.api",
-			"type": "Interface"
-		},
-		{
-			"name": "ActionHelper",
-			"packageName": "laevatain.api",
-			"type": "Interface"
-		},
-		{
-			"name": "ContextMenuHelper",
-			"packageName": "laevatain.api",
-			"type": "Interface"
-		},
-		{
-			"name": "ContextMenuHelper.Definition",
-			"packageName": "laevatain.api",
-			"type": "Class"
-		},
-		{
-			"name": "ContextMenuHelper.MenuSet",
-			"packageName": "laevatain.api",
-			"type": "Class"
-		},
-		{
-			"name": "ButtonHelper",
-			"packageName": "laevatain.api",
-			"type": "Interface"
-		},
-		{
-			"name": "ARXComboBox",
-			"packageName": "laevatain.component",
-			"type": "Class"
-		},
-		{
-			"name": "ARXSearchField",
-			"packageName": "laevatain.component",
-			"type": "Class"
-		},
-		{
-			"name": "ARXLayer",
-			"packageName": "laevatain.component",
-			"type": "Class"
-		},
-		{
-			"name": "ARXLayer.Easing",
-			"packageName": "laevatain.component",
-			"type": "Enum"
-		},
-		{
-			"name": "ARXLayer.Shadow",
-			"packageName": "laevatain.component",
-			"type": "Enum"
-		},
-		{
-			"name": "ARXCheckBoxMenuItem",
-			"packageName": "laevatain.component",
-			"type": "Class"
-		},
-		{
-			"name": "ARXMenuItem",
-			"packageName": "laevatain.component",
-			"type": "Class"
-		},
-		{
-			"name": "ARXList",
-			"packageName": "laevatain.component",
-			"type": "Class"
-		},
-		{
-			"name": "ARXTable",
-			"packageName": "laevatain.component",
-			"type": "Class"
-		},
-		{
-			"name": "ARXTextArea",
-			"packageName": "laevatain.component",
-			"type": "Class"
-		},
-		{
-			"name": "ARXFlexPanel",
-			"packageName": "laevatain.component",
-			"type": "Class"
-		},
-		{
-			"name": "ARXSpinner",
-			"packageName": "laevatain.component",
-			"type": "Class"
-		},
-		{
-			"name": "ARXCalendar",
-			"packageName": "laevatain.component",
-			"type": "Class"
-		},
-		{
-			"name": "ARXToggleButton",
-			"packageName": "laevatain.component",
-			"type": "Class"
-		},
-		{
-			"name": "ARXWrapLabel",
-			"packageName": "laevatain.component",
-			"type": "Class"
-		},
-		{
-			"name": "ARXPanel",
-			"packageName": "laevatain.component",
-			"type": "Class"
-		},
-		{
 			"name": "ARXPopup",
 			"packageName": "laevatain.component",
 			"type": "Class"
@@ -439,6 +109,66 @@ const root = {
 			"type": "Enum"
 		},
 		{
+			"name": "ARXCheckBoxMenuItem",
+			"packageName": "laevatain.component",
+			"type": "Class"
+		},
+		{
+			"name": "ARXComboBox",
+			"packageName": "laevatain.component",
+			"type": "Class"
+		},
+		{
+			"name": "ARXCheckBoxUI",
+			"packageName": "laevatain.component",
+			"type": "Class"
+		},
+		{
+			"name": "ARXLabel",
+			"packageName": "laevatain.component",
+			"type": "Class"
+		},
+		{
+			"name": "ARXRadioButtonMenuItem",
+			"packageName": "laevatain.component",
+			"type": "Class"
+		},
+		{
+			"name": "ARXTextField",
+			"packageName": "laevatain.component",
+			"type": "Class"
+		},
+		{
+			"name": "ARXSpinner",
+			"packageName": "laevatain.component",
+			"type": "Class"
+		},
+		{
+			"name": "ARXDialog",
+			"packageName": "laevatain.component",
+			"type": "Class"
+		},
+		{
+			"name": "ARXTextArea",
+			"packageName": "laevatain.component",
+			"type": "Class"
+		},
+		{
+			"name": "ARXWrapLabel",
+			"packageName": "laevatain.component",
+			"type": "Class"
+		},
+		{
+			"name": "ARXMenu",
+			"packageName": "laevatain.component",
+			"type": "Class"
+		},
+		{
+			"name": "ARXMultiComboBox",
+			"packageName": "laevatain.component",
+			"type": "Class"
+		},
+		{
 			"name": "ARXButton",
 			"packageName": "laevatain.component",
 			"type": "Class"
@@ -449,7 +179,17 @@ const root = {
 			"type": "Enum"
 		},
 		{
-			"name": "ARXMultiComboBox",
+			"name": "ARXList",
+			"packageName": "laevatain.component",
+			"type": "Class"
+		},
+		{
+			"name": "ARXSearchField",
+			"packageName": "laevatain.component",
+			"type": "Class"
+		},
+		{
+			"name": "ARXDivider",
 			"packageName": "laevatain.component",
 			"type": "Class"
 		},
@@ -459,32 +199,37 @@ const root = {
 			"type": "Class"
 		},
 		{
-			"name": "ARXScrollPane",
+			"name": "ARXLayer",
 			"packageName": "laevatain.component",
 			"type": "Class"
 		},
 		{
-			"name": "ARXMenu",
+			"name": "ARXLayer.Easing",
+			"packageName": "laevatain.component",
+			"type": "Enum"
+		},
+		{
+			"name": "ARXLayer.Shadow",
+			"packageName": "laevatain.component",
+			"type": "Enum"
+		},
+		{
+			"name": "ARXPanel",
 			"packageName": "laevatain.component",
 			"type": "Class"
 		},
 		{
-			"name": "ARXFileChooser",
+			"name": "ARXMenuItem",
 			"packageName": "laevatain.component",
 			"type": "Class"
 		},
 		{
-			"name": "ARXFileChooser.ChooserLocations",
+			"name": "ARXCheckBox",
 			"packageName": "laevatain.component",
 			"type": "Class"
 		},
 		{
-			"name": "ARXDialog",
-			"packageName": "laevatain.component",
-			"type": "Class"
-		},
-		{
-			"name": "ARXCheckBoxUI",
+			"name": "ARXTabPanel",
 			"packageName": "laevatain.component",
 			"type": "Class"
 		},
@@ -514,12 +259,22 @@ const root = {
 			"type": "Class"
 		},
 		{
-			"name": "ARXRadioButtonMenuItem",
+			"name": "ARXCalendar",
 			"packageName": "laevatain.component",
 			"type": "Class"
 		},
 		{
-			"name": "ARXCheckBox",
+			"name": "ARXScrollPane",
+			"packageName": "laevatain.component",
+			"type": "Class"
+		},
+		{
+			"name": "ARXFileChooser",
+			"packageName": "laevatain.component",
+			"type": "Class"
+		},
+		{
+			"name": "ARXFileChooser.ChooserLocations",
 			"packageName": "laevatain.component",
 			"type": "Class"
 		},
@@ -554,7 +309,17 @@ const root = {
 			"type": "Enum"
 		},
 		{
-			"name": "ARXTextField",
+			"name": "ARXToggleButton",
+			"packageName": "laevatain.component",
+			"type": "Class"
+		},
+		{
+			"name": "ARXFlexPanel",
+			"packageName": "laevatain.component",
+			"type": "Class"
+		},
+		{
+			"name": "ARXTable",
 			"packageName": "laevatain.component",
 			"type": "Class"
 		},
@@ -564,19 +329,219 @@ const root = {
 			"type": "Class"
 		},
 		{
-			"name": "ARXTabPanel",
-			"packageName": "laevatain.component",
+			"name": "StyleHelper",
+			"packageName": "laevatain.api",
+			"type": "Interface"
+		},
+		{
+			"name": "LabelHelper",
+			"packageName": "laevatain.api",
+			"type": "Interface"
+		},
+		{
+			"name": "InteractionHelper",
+			"packageName": "laevatain.api",
+			"type": "Interface"
+		},
+		{
+			"name": "ComponentHelper",
+			"packageName": "laevatain.api",
+			"type": "Interface"
+		},
+		{
+			"name": "ContainerHelper",
+			"packageName": "laevatain.api",
+			"type": "Interface"
+		},
+		{
+			"name": "ButtonHelper",
+			"packageName": "laevatain.api",
+			"type": "Interface"
+		},
+		{
+			"name": "ContextMenuHelper",
+			"packageName": "laevatain.api",
+			"type": "Interface"
+		},
+		{
+			"name": "ContextMenuHelper.Definition",
+			"packageName": "laevatain.api",
 			"type": "Class"
 		},
 		{
-			"name": "ARXDivider",
-			"packageName": "laevatain.component",
+			"name": "ContextMenuHelper.MenuSet",
+			"packageName": "laevatain.api",
 			"type": "Class"
 		},
 		{
-			"name": "ARXLabel",
-			"packageName": "laevatain.component",
+			"name": "SizeHelper",
+			"packageName": "laevatain.api",
+			"type": "Interface"
+		},
+		{
+			"name": "ActionHelper",
+			"packageName": "laevatain.api",
+			"type": "Interface"
+		},
+		{
+			"name": "KeyBindingHelper",
+			"packageName": "laevatain.api",
+			"type": "Interface"
+		},
+		{
+			"name": "LiveTextHelper",
+			"packageName": "laevatain.api",
+			"type": "Functional"
+		},
+		{
+			"name": "TextHelper",
+			"packageName": "laevatain.api",
+			"type": "Interface"
+		},
+		{
+			"name": "DisableHelper",
+			"packageName": "laevatain.api",
+			"type": "Interface"
+		},
+		{
+			"name": "LayoutHelper",
+			"packageName": "laevatain.api",
+			"type": "Interface"
+		},
+		{
+			"name": "PreferenceControls",
+			"packageName": "laevatain.composite",
 			"type": "Class"
+		},
+		{
+			"name": "ARXSectionListPanel",
+			"packageName": "laevatain.composite",
+			"type": "Class"
+		},
+		{
+			"name": "ARXNavList",
+			"packageName": "laevatain.composite",
+			"type": "Class"
+		},
+		{
+			"name": "ARXNavList.Row",
+			"packageName": "laevatain.composite",
+			"type": "Class"
+		},
+		{
+			"name": "ARXSettingsPane",
+			"packageName": "laevatain.composite",
+			"type": "Class"
+		},
+		{
+			"name": "ARXSettingsPane.Section",
+			"packageName": "laevatain.composite",
+			"type": "Class"
+		},
+		{
+			"name": "ARXSettingsPane.Block",
+			"packageName": "laevatain.composite",
+			"type": "Class"
+		},
+		{
+			"name": "ARXSettingsPane.Card",
+			"packageName": "laevatain.composite",
+			"type": "Class"
+		},
+		{
+			"name": "ARXSettingsPane.Row",
+			"packageName": "laevatain.composite",
+			"type": "Class"
+		},
+		{
+			"name": "ARXSettingsPane.Text",
+			"packageName": "laevatain.composite",
+			"type": "Record"
+		},
+		{
+			"name": "ARXActivityWorkspace",
+			"packageName": "laevatain.composite",
+			"type": "Class"
+		},
+		{
+			"name": "ARXSectionHeader",
+			"packageName": "laevatain.composite",
+			"type": "Class"
+		},
+		{
+			"name": "ARXActivityBar",
+			"packageName": "laevatain.composite",
+			"type": "Class"
+		},
+		{
+			"name": "ARXActivityBar.Item",
+			"packageName": "laevatain.composite",
+			"type": "Class"
+		},
+		{
+			"name": "ActionPresentation",
+			"packageName": "laevatain.action",
+			"type": "Class"
+		},
+		{
+			"name": "ActionRegistry",
+			"packageName": "laevatain.action",
+			"type": "Class"
+		},
+		{
+			"name": "ShortcutSettings",
+			"packageName": "laevatain.action",
+			"type": "Class"
+		},
+		{
+			"name": "ShortcutSettings.Conflict",
+			"packageName": "laevatain.action",
+			"type": "Record"
+		},
+		{
+			"name": "ShortcutPanel",
+			"packageName": "laevatain.action.ui",
+			"type": "Class"
+		},
+		{
+			"name": "ActionBindings",
+			"packageName": "laevatain.action",
+			"type": "Class"
+		},
+		{
+			"name": "ActionScope",
+			"packageName": "laevatain.action",
+			"type": "Functional"
+		},
+		{
+			"name": "ActionDefinition",
+			"packageName": "laevatain.action",
+			"type": "Interface"
+		},
+		{
+			"name": "ARXTextBinding",
+			"packageName": "laevatain",
+			"type": "Class"
+		},
+		{
+			"name": "TaskContext",
+			"packageName": "laevatain.task",
+			"type": "Interface"
+		},
+		{
+			"name": "TaskRegistry",
+			"packageName": "laevatain.task",
+			"type": "Class"
+		},
+		{
+			"name": "VirtualThreadPool",
+			"packageName": "laevatain.task",
+			"type": "Class"
+		},
+		{
+			"name": "TaskState",
+			"packageName": "laevatain.task",
+			"type": "Enum"
 		},
 		{
 			"name": "TaskProgress",
@@ -609,23 +574,58 @@ const root = {
 			"type": "Functional"
 		},
 		{
-			"name": "TaskRegistry",
-			"packageName": "laevatain.task",
+			"name": "InspectorSupport",
+			"packageName": "laevatain.util",
 			"type": "Class"
 		},
 		{
-			"name": "TaskState",
-			"packageName": "laevatain.task",
-			"type": "Enum"
+			"name": "PeriodicGc",
+			"packageName": "laevatain.util",
+			"type": "Class"
 		},
 		{
-			"name": "TaskContext",
-			"packageName": "laevatain.task",
-			"type": "Interface"
+			"name": "SingleInstance",
+			"packageName": "laevatain.util",
+			"type": "Class"
 		},
 		{
-			"name": "VirtualThreadPool",
-			"packageName": "laevatain.task",
+			"name": "CheckThreadViolationRepaintManager",
+			"packageName": "laevatain.util",
+			"type": "Class"
+		},
+		{
+			"name": "Ime",
+			"packageName": "laevatain.util",
+			"type": "Class"
+		},
+		{
+			"name": "OpaquePainting",
+			"packageName": "laevatain.util",
+			"type": "Class"
+		},
+		{
+			"name": "Language",
+			"packageName": "laevatain.util",
+			"type": "Class"
+		},
+		{
+			"name": "Language.Supported",
+			"packageName": "laevatain.util",
+			"type": "Record"
+		},
+		{
+			"name": "AutoFont",
+			"packageName": "laevatain.util",
+			"type": "Class"
+		},
+		{
+			"name": "Colors",
+			"packageName": "laevatain.util",
+			"type": "Class"
+		},
+		{
+			"name": "ThemedColor",
+			"packageName": "laevatain.util",
 			"type": "Class"
 		}
 	]
