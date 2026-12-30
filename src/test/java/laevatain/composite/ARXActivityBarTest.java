@@ -70,6 +70,31 @@ class ARXActivityBarTest {
     }
 
     @Test
+    void visibilityHidesAnEntryWithoutUnregisteringIt() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            ARXActivityBar bar = new ARXActivityBar();
+            ARXActivityBar.Item files = bar.add("files", icon(), "Files", new JPanel());
+            ARXActivityBar.Item viewer = bar.add("viewer", icon(), "Viewer", new JPanel());
+
+            assertTrue(bar.isItemVisible("viewer"));
+            bar.setItemVisible("viewer", false);
+
+            assertFalse(bar.isItemVisible("viewer"));
+            assertFalse(viewer.isVisible());
+            assertTrue(files.isVisible());
+            assertSame(viewer, bar.item("viewer"));
+            assertEquals(List.of(files, viewer), bar.items());
+            bar.setUnread("viewer", true);
+            assertTrue(viewer.isUnread());
+
+            bar.setItemVisible("viewer", true);
+            assertTrue(bar.isItemVisible("viewer"));
+            assertTrue(viewer.isVisible());
+            assertFalse(bar.isItemVisible("missing"));
+        });
+    }
+
+    @Test
     void selectionAndHoverChangeOnlyTheirOwnBackgrounds() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             ARXActivityBar bar = new ARXActivityBar();

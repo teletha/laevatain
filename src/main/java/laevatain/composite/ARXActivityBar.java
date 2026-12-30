@@ -149,6 +149,25 @@ public final class ARXActivityBar extends JPanel implements ComponentHelper<ARXA
         return id == null ? null : items.get(id);
     }
 
+    /** Hides or shows a registered entry without losing its place or its badge state. */
+    public void setItemVisible(String id, boolean visible) {
+        Item item = items.get(id);
+        if (item != null && item.isVisible() != visible) {
+            if (!visible) {
+                item.setHovered(false);
+            }
+            item.setVisible(visible);
+            revalidate();
+            repaint();
+        }
+    }
+
+    /** Whether the named entry is currently shown in the bar. */
+    public boolean isItemVisible(String id) {
+        Item item = items.get(id);
+        return item != null && item.isVisible();
+    }
+
     /** Every entry in display order. */
     public List<Item> items() {
         return List.copyOf(items.values());

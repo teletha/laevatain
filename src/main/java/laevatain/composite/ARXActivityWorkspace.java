@@ -483,6 +483,8 @@ public final class ARXActivityWorkspace extends JPanel implements ComponentHelpe
         }
         window.setJMenuBar(applicationMenu);
         detachedWindows.put(activity.id(), window);
+        // The detached window itself is the activity's presence; keep the bar for docked activities.
+        bar.setItemVisible(activity.id(), false);
         activity.setToolTipText(Language.translate("{0} (separate window)", activity.caption()).get());
         window.add(activity.panel());
         // CardLayout hides inactive cards; the same panel must become visible in its new host.
@@ -535,6 +537,7 @@ public final class ARXActivityWorkspace extends JPanel implements ComponentHelpe
         }
         detachedWindows.remove(activity.id());
         rememberDetachedWindow(activity.id(), null);
+        bar.setItemVisible(activity.id(), true);
         activity.setToolTipText(activity.caption());
         cards.add(activity.panel(), activity.id());
         restoreMenu(activity);

@@ -201,6 +201,9 @@ class ARXActivityWorkspaceTest {
                 workspace.restore();
 
                 assertTrue(workspace.isDetached("viewer"));
+                assertTrue(workspace.bar().isItemVisible("files"));
+                assertFalse(workspace.bar().isItemVisible("viewer"));
+                assertSame(workspace.bar().item("viewer"), workspace.item("viewer"));
                 assertEquals(1, created.size());
                 JFrame detached = created.get(0);
                 assertSame(detached, SwingUtilities.getWindowAncestor(viewer));
@@ -223,6 +226,7 @@ class ARXActivityWorkspaceTest {
 
                 workspace.reattach("viewer");
                 assertFalse(workspace.isDetached("viewer"));
+                assertTrue(workspace.bar().isItemVisible("viewer"));
                 assertEquals(List.of(newMainIcon), owner.getIconImages());
                 assertFalse(detached.isDisplayable());
                 assertEquals(3, bar.getMenuCount());
