@@ -30,9 +30,16 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Supplier;
 
@@ -256,7 +263,7 @@ public final class ARXToast {
     private JProgressBar manualProgressBar;
 
     /** The rows a 詳細 toggle expands into, and the state of that toggle. */
-    private Supplier<List<Detail>> detailProvider;
+    private DetailProvider detailProvider;
 
     private JPanel detailPanel;
 
@@ -265,7 +272,34 @@ public final class ARXToast {
     private boolean detailsShown;
 
     /** Progress can arrive more often than the expanded rows need to be redrawn. */
-    private final Timer detailsRefresh = new Timer(200, event -> refreshDetails());
+    private final Timer detailsRefresh = new Timer(400, event -> refreshDetails());
+
+    /** Smooths the detail bars between the coarse progress snapshots. */
+    private final Timer detailAnimation = new Timer(16, event -> animateDetails());
+
+    private final List<DetailLine> detailLines = new ArrayList<>();
+
+    private final Map<String, DetailLine> detailLineCache = new HashMap<>();
+
+    private JLabel detailRemaining;
+
+    private boolean detailRemainingShown;
+
+    private long lastDetailAnimation;
+
+    /** A task can report one update per file; the card only needs a readable, bounded update rate. */
+    private static final long TASK_REFRESH_INTERVAL_NANOS = 40_000_000L;
+
+    private Runnable progressUpdater;
+
+    private boolean progressPending;
+
+    private long lastProgressUpdate;
+
+    private Timer progressTimer;
+
+    /** Ticks the elapsed label independently of file-transfer progress events. */
+    private Timer elapsedTimer;
 
     private SwingWorker<DetailRows, Void> detailWorker;
 
@@ -325,6 +359,7 @@ public final class ARXToast {
         this.owner = owner;
         this.corner = corner == null ? defaultCorner : corner;
         detailsRefresh.setRepeats(false);
+        detailAnimation.setRepeats(true);
 
         panel = new ToastPanel();
         panel.setOpaque(false);
@@ -767,6 +802,21 @@ public final class ARXToast {
      * @param details A source of per-item lines, or {@code null} to show no toggle.
      */
     public void show(Task<?> task, String title, Supplier<List<Detail>> details) {
+        showDetails(task, title, details == null ? null : () -> {
+            List<Detail> list = details.get();
+            return new DetailSnapshot(list, list == null ? 0 : list.size());
+        });
+    }
+
+    /**
+     * Shows progress for a task whose expanded rows may be a bounded selection of a much larger set.
+     * The total lets the view say how many entries are still hidden without building them all.
+     *
+     * @param task    The task to follow.
+     * @param title   A title, or {@code null} for the task's own.
+     * @param details A source of detail rows and their total, or {@code null} to show no toggle.
+     */
+    public void showDetails(Task<?> task, String title, DetailProvider details) {
         if (task == null) {
             throw new IllegalArgumentException("task is required");
         }
@@ -793,7 +843,7 @@ public final class ARXToast {
 
         JProgressBar bar = progressBar();
         panel.add(bar, "growx, wrap");
-        panel.add(item, "split 2, growx, pushx, wmin 0, aligny top");
+        panel.add(item, "split 2, growx, pushx, w 0:0:, aligny top");
         panel.add(counts, "right, aligny top, shrinkx 0, wrap");
         panel.add(secondary, "split 3, growx, wmin 0");
         panel.add(elapsed, "right, aligny center, shrinkx 0");
@@ -804,14 +854,103 @@ public final class ARXToast {
         }
 
         open(0);
+        progressUpdater = () -> applyTaskProgress(task, bar, percent, counts, item, elapsed, remaining, secondary,
+                cancel);
         // Opening can close a previous toast. Attach the new listeners only after that cleanup,
         // and use completion for the final UI even when the task has already finished.
         taskSubscriptions = List.of(
-                task.onProgress(ignored -> applyTaskProgress(task, bar, percent, counts, item, elapsed, remaining,
-                        secondary, cancel)),
-                task.onDone(done -> applyTaskResult(done, bar, percent, status, counts, item, elapsed, remaining,
-                        secondary, cancel)));
+                task.onProgress(ignored -> requestTaskProgress()),
+                task.onDone(done -> {
+                    stopTaskRefresh();
+                    applyTaskResult(done, bar, percent, status, counts, item, elapsed, remaining, secondary, cancel);
+                }));
+        lastProgressUpdate = 0;
         applyTaskProgress(task, bar, percent, counts, item, elapsed, remaining, secondary, cancel);
+        startElapsedUpdates(task, elapsed);
+    }
+
+    /** Keeps the clock moving even while the file operation itself has no new progress to report. */
+    private void startElapsedUpdates(Task<?> task, JLabel elapsed) {
+        stopElapsedUpdates();
+        if (task.isDone()) {
+            return;
+        }
+        elapsedTimer = new Timer(1000, event -> refreshElapsed(task, elapsed));
+        elapsedTimer.setRepeats(true);
+        elapsedTimer.start();
+    }
+
+    private void refreshElapsed(Task<?> task, JLabel elapsed) {
+        TaskState state = task.state();
+        if (state == TaskState.PENDING || state.isTerminal() || !elapsed.isVisible()) {
+            return;
+        }
+        String text = "経過 " + formatElapsed(task.elapsed());
+        if (!text.equals(elapsed.getText())) {
+            elapsed.setText(text);
+            layoutContent();
+        }
+    }
+
+    private static String formatElapsed(Duration duration) {
+        long seconds = Math.max(0, duration.toSeconds());
+        long hours = seconds / 3600;
+        long minutes = seconds % 3600 / 60;
+        long secs = seconds % 60;
+        return hours > 0 ? hours + ":" + String.format(Locale.ROOT, "%02d:%02d", minutes, secs)
+                : minutes + ":" + String.format(Locale.ROOT, "%02d", secs);
+    }
+
+    private void stopElapsedUpdates() {
+        if (elapsedTimer != null) {
+            elapsedTimer.stop();
+            elapsedTimer = null;
+        }
+    }
+
+    private void stopTaskRefresh() {
+        stopProgressUpdates();
+        stopElapsedUpdates();
+    }
+
+    /** Applies progress at a bounded rate, always reading the latest task snapshot when it fires. */
+    private void requestTaskProgress() {
+        Runnable update = progressUpdater;
+        if (update == null) {
+            return;
+        }
+        long now = System.nanoTime();
+        long wait = TASK_REFRESH_INTERVAL_NANOS - (now - lastProgressUpdate);
+        if (wait <= 0) {
+            stopProgressUpdates();
+            lastProgressUpdate = now;
+            update.run();
+            return;
+        }
+        progressPending = true;
+        if (progressTimer == null) {
+            progressTimer = new Timer((int) Math.max(1, wait / 1_000_000L), event -> {
+                progressTimer = null;
+                if (progressPending && isShowing()) {
+                    progressPending = false;
+                    Runnable pending = progressUpdater;
+                    if (pending != null) {
+                        lastProgressUpdate = System.nanoTime();
+                        pending.run();
+                    }
+                }
+            });
+            progressTimer.setRepeats(false);
+            progressTimer.start();
+        }
+    }
+
+    private void stopProgressUpdates() {
+        progressPending = false;
+        if (progressTimer != null) {
+            progressTimer.stop();
+            progressTimer = null;
+        }
     }
 
     /** One line of the expanded view: the item, how far it got, and where it stands. */
@@ -827,6 +966,23 @@ public final class ARXToast {
             return new Detail(name, value, percent, percent >= 100 ? State.DONE : percent > 0 ? State.MOVING
                     : State.WAITING);
         }
+    }
+
+    /** A snapshot of expanded rows together with the full number of entries they represent. */
+    public record DetailSnapshot(List<Detail> details, int total) {
+
+        public DetailSnapshot {
+            details = details == null ? List.of() : List.copyOf(details);
+            total = Math.max(total, details.size());
+        }
+    }
+
+    /** Reads one snapshot of expanded rows on a background worker. */
+    @FunctionalInterface
+    public interface DetailProvider {
+
+        /** @return the rows to display and the total count behind them */
+        DetailSnapshot snapshot();
     }
 
     private ARXButton detailToggle() {
@@ -851,7 +1007,16 @@ public final class ARXToast {
     }
 
     private JPanel detailPanel() {
-        JPanel panel = new JPanel(new MigLayout("wrap 3, insets 0, gapx 6, ax left", "[grow 100, fill][][shrink 0]", ""));
+        JPanel panel = new JPanel(new MigLayout("wrap 3, insets 0, gapx 6, ax left", "[grow 100, fill][][shrink 0]", "")) {
+            @Override
+            public Dimension getPreferredSize() {
+                // The detail rows use the width the toast already has. Their file names and values must
+                // not decide that width, or the card would jump whenever a different entry appears.
+                Dimension size = super.getPreferredSize();
+                size.width = 0;
+                return size;
+            }
+        };
         panel.setOpaque(false);
         panel.setVisible(false);
         return panel;
@@ -859,24 +1024,29 @@ public final class ARXToast {
 
     /** Reads and sorts one snapshot at a time without blocking the EDT. */
     private void refreshDetails() {
-        Supplier<List<Detail>> source = detailProvider;
+        DetailProvider source = detailProvider;
         if (!detailsShown || !isShowing() || source == null) {
             return;
         }
         if (detailWorker != null) {
-            detailsRefresh.start();
+            if (!detailsRefresh.isRunning()) {
+                detailsRefresh.start();
+            }
             return;
         }
         detailWorker = new SwingWorker<>() {
             @Override
             protected DetailRows doInBackground() {
-                List<Detail> details = source.get();
-                List<Detail> visible = details.stream().sorted(Comparator.comparingInt(detail -> switch (detail.state()) {
-                case MOVING, FAILED, SKIPPED -> 0;
-                case WAITING -> 1;
-                case DONE -> 2;
-                })).limit(DETAIL_ROWS).toList();
-                return new DetailRows(visible, details.size() - visible.size());
+                DetailSnapshot snapshot = source.snapshot();
+                List<Detail> visible = snapshot.details().stream()
+                        .sorted(Comparator.comparingInt(detail -> switch (detail.state()) {
+                        case MOVING -> 0;
+                        case WAITING -> 1;
+                        case FAILED -> 2;
+                        case SKIPPED -> 3;
+                        case DONE -> 4;
+                        })).limit(DETAIL_ROWS).toList();
+                return new DetailRows(visible, Math.max(0, snapshot.total() - visible.size()));
             }
 
             @Override
@@ -904,27 +1074,215 @@ public final class ARXToast {
             return;
         }
         displayedDetails = rows;
-        detailPanel.removeAll();
-        for (Detail detail : rows.visible()) {
-            detailPanel.add(detailName(detail.name()), "growx, wmin 0");
-            detailPanel.add(detailBar(detail.percent(), detail.state()), "shrinkx 0");
-            detailPanel.add(detailValue(detail.value()), "shrinkx 0, wrap");
+        List<Detail> visible = rows.visible();
+        List<DetailLine> lines = new ArrayList<>(visible.size());
+        Set<String> activeKeys = new HashSet<>();
+        for (Detail detail : visible) {
+            String key = detail.name() == null ? "" : detail.name();
+            DetailLine line = detailLineCache.get(key);
+            if (line == null) {
+                line = new DetailLine();
+                detailLineCache.put(key, line);
+            }
+            line.update(detail);
+            lines.add(line);
+            activeKeys.add(key);
         }
-        if (rows.remaining() > 0) {
-            detailPanel.add(detailValue("… ほか " + rows.remaining() + " 件"), "span 3, wrap");
+        detailLineCache.keySet().retainAll(activeKeys);
+        boolean remainingShown = rows.remaining() > 0;
+        if (remainingShown) {
+            if (detailRemaining == null) {
+                detailRemaining = detailValue("");
+            }
+            String text = "… ほか " + rows.remaining() + " 件";
+            if (!text.equals(detailRemaining.getText())) {
+                detailRemaining.setText(text);
+            }
         }
-        detailPanel.revalidate();
-        detailPanel.repaint();
-        reposition();
+        boolean rebuild = !sameDetailLines(detailLines, lines) || remainingShown != detailRemainingShown;
+        detailLines.clear();
+        detailLines.addAll(lines);
+        detailRemainingShown = remainingShown;
+        if (rebuild) {
+            detailPanel.removeAll();
+            for (DetailLine line : detailLines) {
+                detailPanel.add(line.name, "growx, wmin 0");
+                detailPanel.add(line.bar, "shrinkx 0");
+                detailPanel.add(line.value, "right, shrinkx 0, wrap");
+            }
+            if (remainingShown) {
+                detailPanel.add(detailRemaining, "span 3, right, wrap");
+            }
+            detailPanel.revalidate();
+            detailPanel.repaint();
+            reposition();
+        } else {
+            detailPanel.revalidate();
+            detailPanel.repaint();
+            layoutContent();
+        }
     }
 
-    private JLabel detailName(String name) {
-        JLabel label = new JLabel(shorten(name == null ? "" : name, 34));
-        label.setFont(Theme.font(Font.PLAIN, 10));
-        label.setForeground(ink);
-        label.setToolTipText(name);
-        label.putClientProperty("html.disable", Boolean.TRUE);
-        return label;
+    private static boolean sameDetailLines(List<DetailLine> first, List<DetailLine> second) {
+        if (first.size() != second.size()) {
+            return false;
+        }
+        for (int index = 0; index < first.size(); index++) {
+            if (first.get(index) != second.get(index)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void startDetailAnimation() {
+        if (!detailAnimation.isRunning()) {
+            lastDetailAnimation = System.nanoTime();
+            detailAnimation.start();
+        }
+    }
+
+    private void stopDetailAnimation() {
+        detailAnimation.stop();
+    }
+
+    /** Advances each detail bar toward its latest snapshot value between snapshots. */
+    private void animateDetails() {
+        long now = System.nanoTime();
+        double seconds = Math.min(0.1, Math.max(0.001, (now - lastDetailAnimation) / 1_000_000_000d));
+        lastDetailAnimation = now;
+        double factor = 1d - Math.exp(-seconds / 0.12);
+        boolean moving = false;
+        for (DetailLine line : detailLines) {
+            double diff = line.target - line.shown;
+            if (Math.abs(diff) < 0.05) {
+                if (diff != 0) {
+                    line.shown = line.target;
+                    line.setBar(line.target);
+                }
+                continue;
+            }
+            double next = line.shown + diff * factor;
+            if (Math.abs(line.target - next) < 0.25) {
+                next = line.target;
+            }
+            line.shown = next;
+            line.setBar((int) Math.round(next));
+            moving |= Math.abs(line.target - next) > 0.01;
+        }
+        if (!moving) {
+            detailAnimation.stop();
+        }
+    }
+
+    /** One reusable row of the expanded view, so its bar can animate across snapshots. */
+    private final class DetailLine {
+        final DetailName name = new DetailName("");
+
+        final JProgressBar bar = progressBar();
+
+        final JLabel value = detailValue("");
+
+        double shown;
+
+        int target;
+
+        DetailLine() {
+            name.setFont(Theme.font(Font.PLAIN, 10));
+            name.setForeground(ink);
+            bar.setPreferredSize(new Dimension(UIScale.scale(56), UIScale.scale(5)));
+        }
+
+        void update(Detail detail) {
+            name.setText(detail.name() == null ? "" : detail.name());
+            name.setToolTipText(detail.name());
+            String valueText = detail.value() == null ? "" : detail.value();
+            if (!valueText.equals(value.getText())) {
+                value.setText(valueText);
+            }
+            colorDetailBar(bar, detail.state());
+            int next = Math.max(0, Math.min(100, detail.percent()));
+            target = next;
+            if (Math.abs(target - shown) > 0.01) {
+                startDetailAnimation();
+            } else if (bar.getValue() != target) {
+                shown = target;
+                bar.setValue(target);
+            }
+        }
+
+        void setBar(int percent) {
+            if (bar.getValue() != percent) {
+                bar.setValue(percent);
+            }
+        }
+    }
+
+    /** A detail file name which keeps its ends and ellipsizes into the width the row can spare. */
+    private static final class DetailName extends JLabel {
+
+        private String fullText;
+
+        DetailName(String text) {
+            super(text);
+            fullText = text == null ? "" : text;
+            putClientProperty("html.disable", Boolean.TRUE);
+        }
+
+        @Override
+        public void setText(String text) {
+            String value = text == null ? "" : text;
+            if (value.equals(fullText)) {
+                return;
+            }
+            fullText = value;
+            super.setText(value);
+            revalidate();
+            repaint();
+        }
+
+        @Override
+        public String getText() {
+            if (fullText == null || fullText.isEmpty() || getWidth() <= 0) {
+                return fullText;
+            }
+            FontMetrics metrics = getFontMetrics(getFont());
+            if (metrics.stringWidth(fullText) <= getWidth()) {
+                return fullText;
+            }
+            String ellipsis = "…";
+            if (metrics.stringWidth(ellipsis) >= getWidth()) {
+                return ellipsis;
+            }
+            int head = fullText.length() / 3;
+            int tail = fullText.length() - head;
+            while (head + tail > 0) {
+                String shown = fullText.substring(0, head) + ellipsis
+                        + fullText.substring(fullText.length() - tail);
+                if (metrics.stringWidth(shown) <= getWidth()) {
+                    return shown;
+                }
+                if (tail >= head) {
+                    tail--;
+                } else {
+                    head--;
+                }
+            }
+            return ellipsis;
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            Dimension size = super.getPreferredSize();
+            // The name column takes whatever is left beside the bar and value.
+            size.width = 0;
+            return size;
+        }
+
+        @Override
+        public Dimension getMinimumSize() {
+            return new Dimension(0, getPreferredSize().height);
+        }
     }
 
     private JLabel detailValue(String value) {
@@ -937,18 +1295,17 @@ public final class ARXToast {
     }
 
     /** A slim bar for one item, greyed out when it is finished and reddened when it failed. */
-    private JProgressBar detailBar(int percent, Detail.State state) {
-        JProgressBar bar = progressBar();
-        bar.setPreferredSize(new Dimension(UIScale.scale(56), UIScale.scale(5)));
+    private void colorDetailBar(JProgressBar bar, Detail.State state) {
         Color accent = dark ? heading : Theme.ACCENT;
-        bar.setForeground(switch (state) {
+        Color color = switch (state) {
         case FAILED -> Theme.DANGER;
         case DONE -> new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 110);
         case SKIPPED -> dark ? new Color(120, 124, 132) : Theme.HOVER;
         default -> accent;
-        });
-        bar.setValue(Math.max(0, Math.min(100, percent)));
-        return bar;
+        };
+        if (!color.equals(bar.getForeground())) {
+            bar.setForeground(color);
+        }
     }
 
     private void applyTaskProgress(Task<?> task, JProgressBar bar, JLabel percent, JLabel counts, JLabel item,
@@ -958,32 +1315,53 @@ public final class ARXToast {
             return;
         }
         TaskProgress progress = task.progress();
-        bar.setIndeterminate(progress.indeterminate());
-        if (!progress.indeterminate()) {
-            bar.setValue(progress.percent());
+        boolean indeterminate = progress.indeterminate();
+        int value = indeterminate ? -1 : progress.percent();
+        if (bar.isIndeterminate() != indeterminate) {
+            bar.setIndeterminate(indeterminate);
         }
-        percent.setText(progress.indeterminate() ? "" : progress.percent() + "%");
-        showTrailing(counts, switch (state) {
+        if (!indeterminate && bar.getValue() != value) {
+            bar.setValue(value);
+        }
+        setText(percent, indeterminate ? "" : value + "%");
+        boolean relayout = showTrailing(counts, switch (state) {
         case PENDING -> taskStatus(task, "準備中…");
         case CANCELLING -> "キャンセル中…";
         default -> taskStatus(task, "処理中…");
         });
-        cancel.setEnabled(state != TaskState.CANCELLING);
-        showTrailing(elapsed, progress.currentElapsed());
-        showTrailing(remaining, progress.currentRemaining());
-        showTrailing(secondary, progress.currentSecondary());
-        showItem(item, progress.currentItem());
-        if (detailsShown) {
+        boolean cancellable = state != TaskState.CANCELLING;
+        if (cancel.isEnabled() != cancellable) {
+            cancel.setEnabled(cancellable);
+        }
+        relayout |= showTrailing(elapsed, progress.currentElapsed());
+        relayout |= showTrailing(remaining, progress.currentRemaining());
+        relayout |= showTrailing(secondary, progress.currentSecondary());
+        relayout |= showItem(item, progress.currentItem());
+        if (detailsShown && !detailsRefresh.isRunning()) {
             detailsRefresh.start();
         }
-        reposition();
+        if (relayout) {
+            reposition();
+        } else {
+            layoutContent();
+        }
     }
 
-    /** Shows the trailing figure at the right edge of the status row. */
-    private static void showTrailing(JLabel label, String value) {
+    private static void setText(JLabel label, String text) {
+        if (!Objects.equals(label.getText(), text)) {
+            label.setText(text);
+        }
+    }
+
+    /** Shows the trailing figure at the right edge of the status row. Returns true if its row visibility changed. */
+    private static boolean showTrailing(JLabel label, String value) {
         boolean visible = value != null && !value.isBlank();
-        label.setText(visible ? value : "");
-        label.setVisible(visible);
+        boolean relayout = label.isVisible() != visible;
+        if (relayout) {
+            label.setVisible(visible);
+        }
+        setText(label, visible ? value : "");
+        return relayout;
     }
 
     private JLabel trailingLabel() {
@@ -996,16 +1374,24 @@ public final class ARXToast {
     }
 
     /** Shows the entry being processed on its own quiet line, shortened to fit one row. */
-    private static void showItem(JLabel item, String current) {
+    private static boolean showItem(JLabel item, String current) {
         boolean visible = current != null && !current.isBlank();
+        boolean relayout = item.isVisible() != visible;
         if (visible) {
-            item.setText(shorten(current, 52));
-            item.setToolTipText(current);
+            setText(item, shorten(current, 52));
+            if (!Objects.equals(item.getToolTipText(), current)) {
+                item.setToolTipText(current);
+            }
         } else {
-            item.setText("");
-            item.setToolTipText(null);
+            setText(item, "");
+            if (item.getToolTipText() != null) {
+                item.setToolTipText(null);
+            }
         }
-        item.setVisible(visible);
+        if (relayout) {
+            item.setVisible(visible);
+        }
+        return relayout;
     }
 
     private JLabel itemLabel() {
@@ -1050,7 +1436,7 @@ public final class ARXToast {
         panel.remove(item);
         panel.remove(secondary);
         panel.add(status, "growx, wrap");
-        panel.add(item, "split 2, growx, wmin 0");
+        panel.add(item, "split 2, growx, w 0:0:");
         panel.add(secondary, "right, aligny center, shrinkx 0, wrap");
         switch (task.state()) {
         case SUCCEEDED -> {
@@ -1091,7 +1477,10 @@ public final class ARXToast {
     private void releaseTask() {
         taskSubscriptions.forEach(Task.Subscription::dispose);
         taskSubscriptions = List.of();
+        stopTaskRefresh();
+        progressUpdater = null;
         detailsRefresh.stop();
+        stopDetailAnimation();
         if (detailWorker != null) {
             SwingWorker<DetailRows, Void> worker = detailWorker;
             detailWorker = null;
@@ -1176,6 +1565,10 @@ public final class ARXToast {
         detailPanel = null;
         detailToggle = null;
         displayedDetails = null;
+        detailLines.clear();
+        detailLineCache.clear();
+        detailRemaining = null;
+        detailRemainingShown = false;
         detailsShown = false;
         activated = false;
         content().removeAll();
@@ -1447,6 +1840,9 @@ public final class ARXToast {
             if (child instanceof ToastText text) {
                 text.doLayout();
             }
+        }
+        if (detailPanel != null && detailPanel.isVisible()) {
+            detailPanel.doLayout();
         }
     }
 

@@ -18,9 +18,13 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.io.File;
+import java.io.IOException;
+import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.net.URLConnection;
+import java.net.URLStreamHandler;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -251,12 +255,33 @@ public final class Icons {
         return null;
     }
 
-    private static FlatSVGIcon svg(URL resource, int size, Color color) {
-        FlatSVGIcon icon = new FlatSVGIcon(resource).derive(size, size);
+    static FlatSVGIcon svg(URL resource, int size, Color color) {
+        FlatSVGIcon icon = new FlatSVGIcon(uncachedJarResource(resource)).derive(size, size);
         if (color != null) {
             icon.setColorFilter(new FlatSVGIcon.ColorFilter(ignored -> color));
         }
         return icon;
+    }
+
+    private static URL uncachedJarResource(URL resource) {
+        if (!"jar".equals(resource.getProtocol())) {
+            return resource;
+        }
+
+        // A JAR rebuilt while the app is running may have different entry offsets. Keep FlatLaf's
+        // parsed SVG cache, but don't read previously unseen icons through a stale JarURLConnection.
+        try {
+            return URL.of(resource.toURI(), new URLStreamHandler() {
+                @Override
+                protected URLConnection openConnection(URL url) throws IOException {
+                    URLConnection connection = resource.openConnection();
+                    connection.setUseCaches(false);
+                    return connection;
+                }
+            });
+        } catch (URISyntaxException | MalformedURLException e) {
+            return resource;
+        }
     }
 
     private static Icon svg(File file, int size, Color color) {

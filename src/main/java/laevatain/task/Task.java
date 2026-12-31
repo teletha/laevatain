@@ -77,6 +77,9 @@ public class Task<V> {
 
     private final AtomicReference<Throwable> error = new AtomicReference<>();
 
+    /** The state the registry was last told about; progress churn does not change it. */
+    private final AtomicReference<TaskState> notifiedState = new AtomicReference<>(TaskState.PENDING);
+
     private final AtomicReference<Task<?>> parent = new AtomicReference<>();
 
     private final AtomicBoolean publishPending = new AtomicBoolean();
@@ -456,7 +459,9 @@ public class Task<V> {
             for (Consumer<TaskProgress> listener : progressListeners) {
                 emit(listener, progress.get());
             }
-            TaskRegistry.global().changed(this);
+            if (!current.equals(notifiedState.getAndSet(current))) {
+                TaskRegistry.global().changed(this);
+            }
             if (current.isTerminal() && result.isDone() && completionPublished.compareAndSet(false, true)) {
                 for (Consumer<Task<V>> listener : doneListeners) {
                     emit(listener, this);

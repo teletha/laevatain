@@ -11,6 +11,7 @@ package laevatain.component;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -18,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Dimension;
 import java.awt.Insets;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -101,6 +103,151 @@ class ARXToastTest {
     }
 
     @Test
+    void taskItemDoesNotResizeTheToast() throws Exception {
+        JRootPane root = new JRootPane();
+        Task<Void> task = Task.run("Copy", context -> {});
+        AtomicReference<ARXToast> shown = new AtomicReference<>();
+        String longName = "950e2fd0188dc79384777290a0185dba8c3350a0.gif ほか 2 件";
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                root.setSize(600, 400);
+                root.doLayout();
+                ARXToast toast = new ARXToast(root.getContentPane()).display(ARXToast.Display.WINDOW);
+                shown.set(toast);
+                toast.show(task, "ファイルをコピー中", () -> List.of());
+                task.setProgress(494, 83190, "完了 494 / 83190");
+                task.setItem("a.bin");
+            });
+            JLabel first = awaitLabel(() -> findLabel(root.getLayeredPane(), "a.bin"));
+            assertNotNull(first);
+            assertNotNull(findLabel(root.getLayeredPane(), "完了 494 / 83190"));
+            AtomicReference<Dimension> shortSize = new AtomicReference<>();
+            SwingUtilities.invokeAndWait(() -> {
+                shortSize.set(first.getParent().getSize());
+                task.setItem(longName);
+            });
+            JLabel item = awaitLabel(() -> findLabel(root.getLayeredPane(), longName));
+            assertNotNull(item, "the long file name should replace the short one");
+            SwingUtilities.invokeAndWait(() -> {
+                assertEquals(shortSize.get(), item.getParent().getSize(),
+                        "the task file name must not widen the toast");
+                assertTrue(item.getPreferredSize().width > item.getWidth(), "the long name should be clipped to the row");
+                assertEquals(longName, item.getToolTipText());
+            });
+        } finally {
+            SwingUtilities.invokeAndWait(() -> shown.get().closeImmediately());
+        }
+    }
+
+    /** A detail bar glides toward a new value instead of jumping there in one frame. */
+    @Test
+    void detailBarAnimatesTowardItsNewValue() throws Exception {
+        JRootPane root = new JRootPane();
+        Task<Void> task = Task.run("Copy", context -> {});
+        AtomicReference<List<ARXToast.Detail>> details = new AtomicReference<>(
+                List.of(new ARXToast.Detail("moving.bin", "0 B / 4.0 MB", 0, ARXToast.Detail.State.MOVING)));
+        AtomicReference<ARXToast> shown = new AtomicReference<>();
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                root.setSize(600, 400);
+                root.doLayout();
+                ARXToast toast = new ARXToast(root.getContentPane()).display(ARXToast.Display.WINDOW);
+                shown.set(toast);
+                toast.show(task, "ファイルをコピー中", details::get);
+                findText(root.getLayeredPane(), "詳細").doClick();
+            });
+            assertNotNull(awaitLabel(() -> findLabel(root.getLayeredPane(), "moving.bin")));
+            AtomicReference<JProgressBar> detailBar = new AtomicReference<>();
+            SwingUtilities.invokeAndWait(() -> {
+                detailBar.set(findDetailBar(root, "moving.bin"));
+                assertNotNull(detailBar.get(), "the detail row should have a progress bar");
+                details.set(List.of(new ARXToast.Detail("moving.bin", "4.0 MB / 4.0 MB", 100,
+                        ARXToast.Detail.State.MOVING)));
+                task.setItem("next.bin");
+            });
+            assertNotNull(awaitLabel(() -> findLabel(root.getLayeredPane(), "4.0 MB / 4.0 MB")));
+            boolean intermediate = false;
+            int value = 0;
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+            while (System.nanoTime() < deadline && value < 100) {
+                FutureTask<Integer> read = new FutureTask<>(() -> detailBar.get().getValue());
+                SwingUtilities.invokeLater(read);
+                value = read.get(5, TimeUnit.SECONDS);
+                if (value > 0 && value < 100) {
+                    intermediate = true;
+                }
+                if (value < 100) {
+                    Thread.sleep(8);
+                }
+            }
+            assertEquals(100, value, "the bar should finish at its target");
+            assertTrue(intermediate, "the bar should pass through intermediate values while animating");
+        } finally {
+            if (shown.get() != null) {
+                SwingUtilities.invokeAndWait(shown.get()::closeImmediately);
+            }
+        }
+    }
+
+    private static JProgressBar findDetailBar(Container root, String name) {
+        JLabel label = findLabel(root, name);
+        assertNotNull(label);
+        for (Component child : label.getParent().getComponents()) {
+            if (child instanceof JProgressBar bar) {
+                return bar;
+            }
+        }
+        return null;
+    }
+
+    /** The elapsed clock keeps ticking even when the operation reports no new progress. */
+    @Test
+    void elapsedClockTicksWithoutFurtherProgressEvents() throws Exception {
+        JRootPane root = new JRootPane();
+        CountDownLatch release = new CountDownLatch(1);
+        Task<Void> task = Task.run("Copy", context -> {
+            context.elapsed("経過 0:00");
+            context.progress(1, 10, "working");
+            try {
+                release.await();
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        AtomicReference<ARXToast> shown = new AtomicReference<>();
+        Thread worker = Thread.startVirtualThread(task::run);
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                root.setSize(600, 400);
+                root.doLayout();
+                ARXToast toast = new ARXToast(root.getContentPane()).display(ARXToast.Display.WINDOW);
+                shown.set(toast);
+                toast.show(task, "Copy");
+            });
+            JLabel elapsed = awaitLabel(() -> {
+                JLabel label = findLabel(root.getLayeredPane(), "経過 0:00");
+                return label != null && label.isVisible() ? label : null;
+            });
+            assertNotNull(elapsed, "the initial elapsed figure should appear");
+            String text = "経過 0:00";
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(4);
+            while ("経過 0:00".equals(text) && System.nanoTime() < deadline) {
+                FutureTask<String> read = new FutureTask<>(elapsed::getText);
+                SwingUtilities.invokeLater(read);
+                text = read.get(5, TimeUnit.SECONDS);
+                Thread.sleep(50);
+            }
+            assertNotEquals("経過 0:00", text, "the elapsed clock should tick without progress events");
+        } finally {
+            release.countDown();
+            worker.join(5000);
+            if (shown.get() != null) {
+                SwingUtilities.invokeAndWait(shown.get()::closeImmediately);
+            }
+        }
+    }
+
+    @Test
     void completionSurvivesTheLastProgressEventAndReopening() throws Exception {
         JRootPane root = new JRootPane();
         Task<Void> task = Task.run("Delete", context -> {});
@@ -136,6 +283,11 @@ class ARXToastTest {
         });
         List<ARXToast.Detail> details = List.of(new ARXToast.Detail("slow.bin", "1.0 MB / 4.0 MB", 40,
                 ARXToast.Detail.State.MOVING), new ARXToast.Detail("quick.bin", "0 B / 2.0 MB", 0,
+                ARXToast.Detail.State.WAITING), new ARXToast.Detail("third.bin", "0 B / 1.0 MB", 0,
+                ARXToast.Detail.State.WAITING), new ARXToast.Detail("fourth.bin", "0 B / 1.0 MB", 0,
+                ARXToast.Detail.State.WAITING), new ARXToast.Detail("fifth.bin", "0 B / 1.0 MB", 0,
+                ARXToast.Detail.State.WAITING), new ARXToast.Detail("sixth.bin", "0 B / 1.0 MB", 0,
+                ARXToast.Detail.State.WAITING), new ARXToast.Detail("seventh.bin", "0 B / 1.0 MB", 0,
                 ARXToast.Detail.State.WAITING));
         CountDownLatch snapshotStarted = new CountDownLatch(1);
         CountDownLatch releaseSnapshot = new CountDownLatch(1);
@@ -171,11 +323,172 @@ class ARXToastTest {
             awaitRows(root, 2);
 
             SwingUtilities.invokeAndWait(() -> {
+                JLabel slow = findLabel(root.getLayeredPane(), "1.0 MB / 4.0 MB");
+                JLabel quick = findLabel(root.getLayeredPane(), "0 B / 2.0 MB");
+                JLabel more = findLabel(root.getLayeredPane(), "… ほか 1 件");
+                slow.getParent().doLayout();
+                int right = slow.getX() + slow.getWidth();
+                assertEquals(right, quick.getX() + quick.getWidth(),
+                        "detail values should share their right edge");
+                assertEquals(right, more.getX() + more.getWidth(),
+                        "the rest-of-details line should share the value edge");
                 findText(root.getLayeredPane(), "閉じる").doClick();
                 assertEquals(0, countRows(root));
             });
         } finally {
             releaseSnapshot.countDown();
+            if (shown.get() != null) {
+                SwingUtilities.invokeAndWait(shown.get()::closeImmediately);
+            }
+        }
+    }
+
+    /** The expanded rows use the existing toast width, whatever file names or values they carry. */
+    @Test
+    void detailNamesDoNotResizeTheToast() throws Exception {
+        JRootPane root = new JRootPane();
+        Task<Void> task = Task.run("Copy", context -> {});
+        String shortName = "a.bin";
+        String longName = "950e2fd0188dc7938477290a0185dba8c3350a0.gif";
+        AtomicReference<List<ARXToast.Detail>> details = new AtomicReference<>(
+                List.of(new ARXToast.Detail(shortName, "1.0 MB / 2.0 MB", 50, ARXToast.Detail.State.MOVING)));
+        AtomicReference<ARXToast> shown = new AtomicReference<>();
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                root.setSize(600, 400);
+                root.doLayout();
+                ARXToast toast = new ARXToast(root.getContentPane()).display(ARXToast.Display.WINDOW);
+                shown.set(toast);
+                toast.show(task, "ファイルをコピー中", details::get);
+            });
+            SwingUtilities.invokeAndWait(() -> {
+                findText(root.getLayeredPane(), "詳細").doClick();
+            });
+            assertNotNull(awaitLabel(() -> findLabel(root.getLayeredPane(), "1.0 MB / 2.0 MB")),
+                    "the expanded row should appear");
+            AtomicReference<Dimension> expandedSize = new AtomicReference<>();
+            AtomicReference<Dimension> expandedHeight = new AtomicReference<>();
+            SwingUtilities.invokeAndWait(() -> {
+                JLabel value = findLabel(root.getLayeredPane(), "1.0 MB / 2.0 MB");
+                assertNotNull(value);
+                assertNotNull(findLabel(root.getLayeredPane(), shortName));
+                Container content = value.getParent().getParent();
+                expandedSize.set(content.getSize());
+                expandedHeight.set(content.getPreferredSize());
+
+                details.set(List.of(new ARXToast.Detail(longName, "1.0 MB / 2.0 MB", 50,
+                        ARXToast.Detail.State.MOVING)));
+                task.setItem("another.bin");
+            });
+            JLabel longLabel = awaitLabel(() -> findLabelByTooltip(root.getLayeredPane(), longName));
+            assertNotNull(longLabel, "the long detail name should replace the short one");
+            JLabel finalLongLabel = longLabel;
+            SwingUtilities.invokeAndWait(() -> {
+                JLabel value = findLabel(root.getLayeredPane(), "1.0 MB / 2.0 MB");
+                Container content = value.getParent().getParent();
+                assertEquals(expandedSize.get(), content.getSize(), "detail names must not widen the toast");
+                assertEquals(expandedHeight.get(), content.getPreferredSize(),
+                        "detail names must not change the toast's preferred size");
+                assertTrue(finalLongLabel.getWidth() > 0, "the detail name should be laid out");
+                assertNotEquals(longName, finalLongLabel.getText(), "the long name should be ellipsized to fit");
+            });
+        } finally {
+            if (shown.get() != null) {
+                SwingUtilities.invokeAndWait(shown.get()::closeImmediately);
+            }
+        }
+    }
+
+    private static JLabel awaitLabel(java.util.function.Supplier<JLabel> lookup) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (System.nanoTime() < deadline) {
+            FutureTask<JLabel> task = new FutureTask<>(lookup::get);
+            SwingUtilities.invokeLater(task);
+            JLabel found = task.get(5, TimeUnit.SECONDS);
+            if (found != null) {
+                return found;
+            }
+            Thread.sleep(20);
+        }
+        return null;
+    }
+
+    /** A bounded snapshot still reports how many entries are hidden behind the visible rows. */
+    @Test
+    void detailSnapshotKeepsTheRemainingCountFromItsTotal() throws Exception {
+        JRootPane root = new JRootPane();
+        Task<Void> task = Task.run("Copy", context -> {});
+        AtomicReference<ARXToast> shown = new AtomicReference<>();
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                root.setSize(600, 400);
+                root.doLayout();
+                ARXToast toast = new ARXToast(root.getContentPane()).display(ARXToast.Display.WINDOW);
+                shown.set(toast);
+                toast.showDetails(task, "Copy", () -> new ARXToast.DetailSnapshot(
+                        List.of(new ARXToast.Detail("moving.bin", "1.0 MB / 2.0 MB", 50,
+                                ARXToast.Detail.State.MOVING)),
+                        83000));
+                findText(root.getLayeredPane(), "詳細").doClick();
+            });
+            assertNotNull(awaitLabel(() -> findLabel(root.getLayeredPane(), "moving.bin")));
+            SwingUtilities.invokeAndWait(() -> assertNotNull(
+                    findLabel(root.getLayeredPane(), "… ほか 82999 件"),
+                    () -> "the remaining count should come from the snapshot total"));
+        } finally {
+            if (shown.get() != null) {
+                SwingUtilities.invokeAndWait(shown.get()::closeImmediately);
+            }
+        }
+    }
+
+    /** Running rows stay visible ahead of waiting and settled rows when the list is capped. */
+    @Test
+    void detailsPreferMovingRowsOverWaitingAndSettledOnes() throws Exception {
+        JRootPane root = new JRootPane();
+        Task<Void> task = Task.run("Copy", context -> {});
+        List<ARXToast.Detail> details = List.of(
+                new ARXToast.Detail("waiting.bin", "0 B / 2.0 MB", 0, ARXToast.Detail.State.WAITING),
+                new ARXToast.Detail("skipped.bin", "0 B / 1.0 MB", 0, ARXToast.Detail.State.SKIPPED),
+                new ARXToast.Detail("failed.bin", "0 B / 1.0 MB", 0, ARXToast.Detail.State.FAILED),
+                new ARXToast.Detail("moving.bin", "1.0 MB / 2.0 MB", 50, ARXToast.Detail.State.MOVING));
+        AtomicReference<ARXToast> shown = new AtomicReference<>();
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                root.setSize(600, 400);
+                root.doLayout();
+                ARXToast toast = new ARXToast(root.getContentPane()).display(ARXToast.Display.WINDOW);
+                shown.set(toast);
+                toast.show(task, "ファイルをコピー中", () -> details);
+                findText(root.getLayeredPane(), "詳細").doClick();
+            });
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while (System.nanoTime() < deadline) {
+                FutureTask<Boolean> ready = new FutureTask<>(() -> findLabel(root.getLayeredPane(), "moving.bin") != null
+                        && findLabel(root.getLayeredPane(), "waiting.bin") != null
+                        && findLabel(root.getLayeredPane(), "failed.bin") != null
+                        && findLabel(root.getLayeredPane(), "skipped.bin") != null);
+                SwingUtilities.invokeLater(ready);
+                if (ready.get(5, TimeUnit.SECONDS)) {
+                    break;
+                }
+                Thread.sleep(20);
+            }
+            SwingUtilities.invokeAndWait(() -> {
+                JLabel moving = findLabel(root.getLayeredPane(), "moving.bin");
+                JLabel waiting = findLabel(root.getLayeredPane(), "waiting.bin");
+                JLabel failed = findLabel(root.getLayeredPane(), "failed.bin");
+                JLabel skipped = findLabel(root.getLayeredPane(), "skipped.bin");
+                assertNotNull(moving, "the running row should be listed");
+                assertNotNull(waiting, "the waiting row should be listed");
+                assertNotNull(failed, "the failed row should be listed");
+                assertNotNull(skipped, "the skipped row should be listed");
+                moving.getParent().doLayout();
+                assertTrue(moving.getY() < waiting.getY(), "running rows should come before waiting rows");
+                assertTrue(waiting.getY() < failed.getY(), "waiting rows should come before failed rows");
+                assertTrue(failed.getY() < skipped.getY(), "failed rows should come before skipped rows");
+            });
+        } finally {
             if (shown.get() != null) {
                 SwingUtilities.invokeAndWait(shown.get()::closeImmediately);
             }
@@ -250,6 +563,22 @@ class ARXToastTest {
             }
             if (child instanceof Container container) {
                 JLabel found = findLabel(container, text);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static JLabel findLabelByTooltip(Container parent, String tooltip) {
+        for (Component child : parent.getComponents()) {
+            if (child instanceof JLabel label && tooltip.equals(label.getToolTipText())) {
+                return label;
+            }
+            if (child instanceof Container container) {
+                JLabel found = findLabelByTooltip(container, tooltip);
                 if (found != null) {
                     return found;
                 }
