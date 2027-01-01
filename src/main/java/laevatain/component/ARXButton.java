@@ -81,6 +81,9 @@ public class ARXButton extends JButton implements ComponentHelper<ARXButton>, Bu
     /** -1 follows the theme; a non-negative value becomes the padding, not merely its lower bound. */
     private int exactPadding = -1;
 
+    /** -1 keeps the theme's vertical padding; a non-negative value overrides it. */
+    private int exactVerticalPadding = -1;
+
     /**
      * When true, the resting state blends into the enclosing panel and only hover paints a colour.
      */
@@ -251,6 +254,14 @@ public class ARXButton extends JButton implements ComponentHelper<ARXButton>, Bu
         return this;
     }
 
+    /** Sets both the vertical and horizontal padding exactly, for compact pill buttons. */
+    public ARXButton padding(int vertical, int horizontal) {
+        this.exactVerticalPadding = vertical;
+        this.exactPadding = horizontal;
+        applyStyle();
+        return this;
+    }
+
     /** Ensures the button is at least {@code width} pixels wide, whatever the label needs. */
     public ARXButton minWidth(int width) {
         this.minWidth = width;
@@ -331,7 +342,9 @@ public class ARXButton extends JButton implements ComponentHelper<ARXButton>, Bu
         // A zero-width flat line border supplies the arc FlatLaf paints the background with.
         Insets padding = buttonPadding();
         if (exactPadding >= 0) {
-            padding = new Insets(padding.top, exactPadding, padding.bottom, exactPadding);
+            int top = exactVerticalPadding >= 0 ? exactVerticalPadding : padding.top;
+            int bottom = exactVerticalPadding >= 0 ? exactVerticalPadding : padding.bottom;
+            padding = new Insets(top, exactPadding, bottom, exactPadding);
         } else if (horizontalPadding >= 0) {
             padding = new Insets(padding.top, Math.max(padding.left, horizontalPadding), padding.bottom,
                     Math.max(padding.right, horizontalPadding));
