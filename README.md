@@ -111,7 +111,7 @@ Laevatain depends on the following products on runtime.
 * [flatlaf-extras-3.8.1](https://mvnrepository.com/artifact/com.formdev/flatlaf-extras/3.8.1)
 * [jna-5.19.1](https://mvnrepository.com/artifact/net.java.dev.jna/jna/5.19.1)
 * [jna-platform-5.19.1](https://mvnrepository.com/artifact/net.java.dev.jna/jna-platform/5.19.1)
-* [jsvg-2.2.0](https://mvnrepository.com/artifact/com.github.weisj/jsvg/2.2.0)
+* [jsvg-2.2.1](https://mvnrepository.com/artifact/com.github.weisj/jsvg/2.2.1)
 * [miglayout-core-11.5.3](https://mvnrepository.com/artifact/com.miglayout/miglayout-core/11.5.3)
 * [miglayout-swing-11.5.3](https://mvnrepository.com/artifact/com.miglayout/miglayout-swing/11.5.3)
 * [sinobu-4.16.0](https://mvnrepository.com/artifact/io.github.teletha/sinobu/4.16.0)
@@ -119,7 +119,7 @@ Laevatain depends on the following products on runtime.
 
 
 ## License
-Copyright (C) 2026 The LAEVATAIN Development Team
+Copyright (C) 2027 The LAEVATAIN Development Team
 
 MIT License
 
