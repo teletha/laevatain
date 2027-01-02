@@ -19,10 +19,10 @@
 		<link href="https://cdn.jsdelivr.net/npm/ress@4.0.0/dist/ress.min.css" rel="stylesheet"/>
 		<link href="main.css" rel="stylesheet"/>
 	</head>
-	<body class="o">
-		<header class="p" date="2027-01-01">
-			<h1 class="v"><a href="index.html"><code>Laevatain</code></a></h1>
-			<nav class="O"><a href="api/main.html" id="API"><svg class="package">
+	<body class="J">
+		<header class="K" date="2027-01-02">
+			<h1 class="l"><a href="index.html"><code>Laevatain</code></a></h1>
+			<nav class="S"><a href="api/main.html" id="API"><svg class="package">
 						<use href="main.svg#package"/>
 					</svg>
 				</a><a href="doc/changelog.html" id="Activity"><svg class="activity">
@@ -35,18 +35,18 @@
 						<use href="main.svg#github"/>
 					</svg>
 				</a></nav>
-			<div class="l"><a aria-label="Change color scheme" id="theme"><svg class="sun">
+			<div class="m"><a aria-label="Change color scheme" id="theme"><svg class="sun">
 						<use href="main.svg#sun"/>
 					</svg><svg class="moon">
 						<use href="main.svg#moon"/>
 					</svg>
 				</a></div>
 		</header>
-		<nav class="q"></nav>
-		<article class="a" id="Article">
-			<section class="DB"><code class="f">laevatain.util</code>
-				<h2 class="Class X"><code class="Y">SingleInstance</code></h2>
-				<div class="KB">
+		<nav class="N"></nav>
+		<article class="L" id="Article">
+			<section class="g"><code class="HB">laevatain.util</code>
+				<h2 class="Class LB"><code class="a">SingleInstance</code></h2>
+				<div class="U">
 					<ul class="E H">
 						<li><code><a aria-label="java.lang.AutoCloseable 🚀" href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/lang/AutoCloseable.html">AutoCloseable</a></code></li>
 					</ul>
@@ -58,50 +58,50 @@ where it can close its windows or release this instance with <code><a aria-label
 belongs to an unrelated process or the old instance does not yield it in time, <code><a aria-label="laevatain.util.SingleInstance" href="api/laevatain.util.SingleInstance.html#claim(java.lang.Runnable)">#claim(Runnable)</a></code>
 returns false and the caller decides whether to start anyway.
 </p></span></section>
-			<section class="DB" id="SingleInstance(java.lang.String,int)">
-				<h2 class="e"><i class="PUBLIC"></i><code class="Y">SingleInstance</code><code class="n">(<code><a aria-label="java.lang.String 🚀" href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/lang/String.html">String</a></code><code class="parameterName">threadName</code>, <code>int</code><code class="parameterName">port</code>)</code></h2>
+			<section class="g" id="SingleInstance(java.lang.String,int)">
+				<h2 class="Z"><i class="PUBLIC"></i><code class="a">SingleInstance</code><code class="w">(<code><a aria-label="java.lang.String 🚀" href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/lang/String.html">String</a></code><code class="parameterName">threadName</code>, <code>int</code><code class="parameterName">port</code>)</code></h2>
 				<table class="x">
-					<tr class="d">
+					<tr class="V">
 						<td><code><a aria-label="java.lang.String 🚀" href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/lang/String.html">String</a></code><code class="parameterName">threadName</code></td>
 						<td><span><p>the name of the daemon thread watching for a newer launch</p></span></td>
 					</tr>
-					<tr class="d">
+					<tr class="V">
 						<td><code>int</code><code class="parameterName">port</code></td>
 						<td><span><p>the loopback port that identifies the application instance</p></span></td>
 					</tr>
 				</table><span class="A"><p>Creates a single-instance guard for one loopback port.</p></span></section>
-			<section class="DB" id="claim(java.lang.Runnable)">
-				<h2 class="e"><i class="SYNCHRONIZED"><i class="PUBLIC"></i></i><code class="Y">claim</code><code class="n">(<code><a aria-label="java.lang.Runnable 🚀" href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/lang/Runnable.html">Runnable</a></code><code class="parameterName">onTakeover</code>)</code><i class="Z"><code>boolean</code></i></h2>
+			<section class="g" id="claim(java.lang.Runnable)">
+				<h2 class="Z"><i class="SYNCHRONIZED"><i class="PUBLIC"></i></i><code class="a">claim</code><code class="w">(<code><a aria-label="java.lang.Runnable 🚀" href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/lang/Runnable.html">Runnable</a></code><code class="parameterName">onTakeover</code>)</code><i class="k"><code>boolean</code></i></h2>
 				<table class="x">
-					<tr class="d">
+					<tr class="V">
 						<td><code><a aria-label="java.lang.Runnable 🚀" href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/lang/Runnable.html">Runnable</a></code><code class="parameterName">onTakeover</code></td>
 						<td><span><p>called on the event dispatch thread when a later launch asks this instance
 to retire; it should close the application or call <code><a aria-label="laevatain.util.SingleInstance" href="api/laevatain.util.SingleInstance.html#close()">#close()</a></code></p></span></td>
 					</tr>
-					<tr class="P">
+					<tr class="EB">
 						<td><code>boolean</code></td>
 						<td><span><p>true when this instance owns the port, false when it never became free or the
 calling thread was interrupted</p></span></td>
 					</tr>
 				</table><span class="A"><p>Claims the loopback port. If another instance currently owns it, asks that instance to exit
 and retries until the port is free or the attempts run out.</p></span></section>
-			<section class="DB" id="close()">
-				<h2 class="e"><i class="SYNCHRONIZED"><i class="OVERRIDE PUBLIC"></i></i><code class="Y">close</code><code class="n">()</code><i class="Z"><code>void</code></i></h2><span class="A"><p>Stops watching the port and makes it available to another instance. Idempotent.</p></span></section>
+			<section class="g" id="close()">
+				<h2 class="Z"><i class="SYNCHRONIZED"><i class="OVERRIDE PUBLIC"></i></i><code class="a">close</code><code class="w">()</code><i class="k"><code>void</code></i></h2><span class="A"><p>Stops watching the port and makes it available to another instance. Idempotent.</p></span></section>
 		</article>
-		<aside class="r">
-			<div class="AB">
-				<h5 class="k">Constructors</h5>
+		<aside class="O">
+			<div class="z">
+				<h5 class="GB">Constructors</h5>
 				<ul>
-					<li class="j"><i class="PUBLIC"></i><code><a href="api/laevatain.util.SingleInstance.html#SingleInstance(java.lang.String,int)">SingleInstance</a></code><code class="n">(<code><a aria-label="java.lang.String 🚀" href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/lang/String.html">String</a></code><code class="parameterName">threadName</code>, <code>int</code><code class="parameterName">port</code>)</code></li>
+					<li class="h"><i class="PUBLIC"></i><code><a href="api/laevatain.util.SingleInstance.html#SingleInstance(java.lang.String,int)">SingleInstance</a></code><code class="w">(<code><a aria-label="java.lang.String 🚀" href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/lang/String.html">String</a></code><code class="parameterName">threadName</code>, <code>int</code><code class="parameterName">port</code>)</code></li>
 				</ul>
-				<h5 class="k">Methods</h5>
+				<h5 class="GB">Methods</h5>
 				<ul>
-					<li class="j"><i class="SYNCHRONIZED"><i class="PUBLIC"></i></i><code><a href="api/laevatain.util.SingleInstance.html#claim(java.lang.Runnable)">claim</a></code><code class="n">(<code><a aria-label="java.lang.Runnable 🚀" href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/lang/Runnable.html">Runnable</a></code><code class="parameterName">onTakeover</code>)</code><i class="V"><code>boolean</code></i></li>
-					<li class="j"><i class="SYNCHRONIZED"><i class="OVERRIDE PUBLIC"></i></i><code><a href="api/laevatain.util.SingleInstance.html#close()">close</a></code><code class="n">()</code><i class="V"><code>void</code></i></li>
+					<li class="h"><i class="SYNCHRONIZED"><i class="PUBLIC"></i></i><code><a href="api/laevatain.util.SingleInstance.html#claim(java.lang.Runnable)">claim</a></code><code class="w">(<code><a aria-label="java.lang.Runnable 🚀" href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/lang/Runnable.html">Runnable</a></code><code class="parameterName">onTakeover</code>)</code><i class="CB"><code>boolean</code></i></li>
+					<li class="h"><i class="SYNCHRONIZED"><i class="OVERRIDE PUBLIC"></i></i><code><a href="api/laevatain.util.SingleInstance.html#close()">close</a></code><code class="w">()</code><i class="CB"><code>void</code></i></li>
 				</ul>
 			</div>
 		</aside>
-		<footer class="b">
+		<footer class="M">
 			<p>Powered by <a href="https://github.com/teletha/evergarden" target="_">Evergarden</a></p>
 		</footer>
 	</body>
