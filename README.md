@@ -109,8 +109,6 @@ If you think something might be a bug, but you're not sure, ask on StackOverflow
 Laevatain depends on the following products on runtime.
 * [flatlaf-3.8.1](https://mvnrepository.com/artifact/com.formdev/flatlaf/3.8.1)
 * [flatlaf-extras-3.8.1](https://mvnrepository.com/artifact/com.formdev/flatlaf-extras/3.8.1)
-* [jna-5.19.1](https://mvnrepository.com/artifact/net.java.dev.jna/jna/5.19.1)
-* [jna-platform-5.19.1](https://mvnrepository.com/artifact/net.java.dev.jna/jna-platform/5.19.1)
 * [jsvg-2.2.1](https://mvnrepository.com/artifact/com.github.weisj/jsvg/2.2.1)
 * [miglayout-core-11.5.3](https://mvnrepository.com/artifact/com.miglayout/miglayout-core/11.5.3)
 * [miglayout-swing-11.5.3](https://mvnrepository.com/artifact/com.miglayout/miglayout-swing/11.5.3)

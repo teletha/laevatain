@@ -35,8 +35,6 @@ public class Project extends bee.api.Project {
         require("com.github.weisj", "jsvg");
         require("com.formdev", "flatlaf-intellij-themes").atProvided();
         require("com.miglayout", "miglayout-swing");
-        require("net.java.dev.jna", "jna");
-        require("net.java.dev.jna", "jna-platform");
         require("io.github.teletha", "antibug").atTest();
     }
 }
